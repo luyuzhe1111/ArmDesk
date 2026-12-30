@@ -124,6 +124,7 @@ Categories=Development;Engineering;
     Path('tool').chmod(0o755)
     call('./tool','--appimage-extract-and-run',image,dest / (name+'.AppImage'),
          env=dict(os.environ,ARCH=cpu,VERSION=version))
+    (program / 'chrome-sandbox').chmod(0o4755)
     spec = tmp / 'armdesk.spec'
     write(spec, f"""Name: armdesk
 Version: {version}
@@ -144,13 +145,11 @@ cp -a "{root}/." %{{buildroot}}/
 /usr/bin/armdesk
 /usr/share/applications/armdesk.desktop
 /usr/share/icons/hicolor/512x512/apps/armdesk.png
-%attr(4755,root,root) /opt/armdesk/chrome-sandbox
 """)
     call('rpmbuild','--define',f'_topdir {tmp}/rpm','-bb',spec)
     rpm = next((tmp / 'rpm/RPMS').rglob('*.rpm'))
     call('rpm','-K',rpm)
     shutil.copy(rpm,dest / (name+'.rpm'))
-    (program / 'chrome-sandbox').chmod(0o4755)
     deb = dest / (name+'.deb')
     write(root / 'DEBIAN/control',f"""Package: armdesk
 Version: {version}

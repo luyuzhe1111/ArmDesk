@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ArmDesk 2.12 · 工训调试台</title>
+<title>ArmDesk 2.13 · 工训调试台</title>
 <style>
 /* ArmDesk desktop */
 :root{color-scheme:light;--bg:#f5f6f8;--p:#fff;--edge:#e1e5eb;--f:#1c2027;--m:#667183;--brand:#007aff;--b:#0074ec;--orange:#aa5505;--r:#d83331;--rail:202px;--top:72px;--g:20px;--card:0 2px 5px #0c244004,0 1px 2px #18233804}
@@ -2287,21 +2287,29 @@ dialog{width:min(460px,90vw);background:var(--p);border:1px solid #dddfe3;border
    </div>
    <p class="quiet" role="status" id="fwResult">将检查行校验和、数据重叠、Flash 范围及启动向量。选择文件不会连接主板。</p>
   </div>
-  <div class="panel"><div class="between"><h2>下载记录</h2><button id="fwLogSave" class="bare">导出日志</button></div><pre id="fwLog" role="log">尚未开始下载。</pre></div>
+  <div class="panel" id="fwWatchPanel" hidden>
+    <div class="between"><h2>调试串口</h2><div class="flex"><span class="extChip" id="fwWatchStatus">未连接</span><button class="a" id="fwWatch">串口助手</button></div></div>
+    <div class="between"><p class="quiet" id="fwWatchLast" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:5em;overflow:auto"></p><small id="fwWatchCount" style="white-space:nowrap"></small></div>
+   </div>
+   <div class="panel"><div class="between"><h2>下载记录</h2><button id="fwLogSave" class="bare">导出日志</button></div><pre id="fwLog" role="log">尚未开始下载。</pre></div>
  </div>
  <aside class="extSide">
-  <div class="panel"><div class="between"><h2>下载器</h2><span class="extChip">SWD</span></div>
-   <label>传输方式<select id="fwProbe"><option value="dap">无线 DAP / CMSIS-DAP</option><option value="st">ST-LINK</option></select></label>
-   <label>SWD 时钟<select id="fwSpeed"><option value="100">100 kHz · 低速</option><option value="500" selected>500 kHz</option><option value="1000">1 MHz</option><option value="2000">2 MHz</option></select></label>
+  <div class="panel"><div class="between"><h2>下载通道</h2><span id="fwType" class="extChip">SWD</span></div>
+   <label>传输方式<select id="fwProbe"><option value="dap">无线 DAP / CMSIS-DAP</option><option value="st">ST-LINK</option><option value="uart">串口下载 · STM32 ISP</option></select></label>
+   <div id="fwUart" hidden>
+    <div class="between" style="gap:8px;margin-bottom:12px"><label style="flex:1">下载串口<select id="fwCom"><option value="">请选择下载口</option></select></label><button id="fwScan" class="a">刷新</button></div>
+    <label>下载波特率<select id="fwRate"><option>115200</option><option>57600</option><option>38400</option><option>19200</option><option>9600</option></select></label>
+   </div>
+   <label id="fwClock">SWD 时钟<select id="fwSpeed"><option value="100">100 kHz · 低速</option><option value="500" selected>500 kHz</option><option value="1000">1 MHz</option><option value="2000">2 MHz</option></select></label>
    <div class="between"><b>STM32F407VET6</b><small>512 KiB</small></div>
    <p class="quiet" id="fwDriver"></p>
-   <div class="between"><b>OpenOCD</b><button class="bare" id="fwPath">选择工具</button></div>
+   <div class="between" id="fwToolRow"><b>OpenOCD</b><button class="bare" id="fwPath">选择工具</button></div>
    <p id="fwTool" class="quiet">正在检查工具…</p>
   </div>
   <div class="panel"><h2>写入与启动</h2>
     <p class="quiet">刷写会擦除涉及的扇区。新程序启动后可能立即驱动小车，ArmDesk 全停仅对已连接且支持它的固件有效。</p>
     <label class="fwCheck"><input type="checkbox" id="fwSafe">主板型号已核对，驱动电源已断开，车轮架空，升降机构已支撑。</label>
-    <label class="fwCheck"><input type="checkbox" id="fwRun">校验通过后复位运行程序</label>
+    <label class="fwCheck"><input type="checkbox" id="fwRun"><span id="fwRunLabel">校验通过后复位运行程序</span></label>
     <button id="fwBurn" class="p extFull" disabled>写入并校验</button>
     <p class="quiet" role="status" id="fwState"></p>
   </div>
@@ -13654,16 +13662,63 @@ window.FwDesk=(()=>{
    if(!(reset&1)||entry<8||!hit[entry]||!hit[entry+1])throw Error('复位向量没有指向 HEX 文件中的 Thumb 代码。');
    return {max,sp,reset,bytes,lines,hit}
  }
+const downloadPort=$('fwCom'),serialBaud=$('fwRate');
+ let ports=[],lastMonitor='',scanning=false,oldMode='';
+ const current=()=>window.TerminalDesk?.status()||{state:'off',name:'',rx:0,last:'',writing:false};
+ function permitted(){
+   const s=current();
+   return !port&&!fake&&!ready&&!opening&&!closing&&!pending&&!working&&!ownStop&&locked&&!$('wsDialog').open&&
+     !s.writing&&(s.state==='off'||s.state==='raw'&&!!s.name)&&
+     (probe.value!=='uart'||!scanning&&ports.includes(downloadPort.value)&&downloadPort.value!==s.name)
+ }
+ function monitor(){
+   const s=current();
+   if(s.name!==lastMonitor){
+     if(downloadPort.value===s.name)downloadPort.value='';
+     for(const o of downloadPort.options)if(o.value){
+       o.disabled=o.value===s.name;o.textContent=o.value+(o.disabled?' · 调试占用':'')
+     }
+     lastMonitor=s.name;safe.checked=false
+   }
+   txt('fwWatchStatus',s.state==='raw'?(s.name||'已连接')+' · '+s.baud+' bps':s.state==='off'?'未连接':s.state==='loop'?'本机回环':'正在切换');
+   $('fwWatchStatus').classList.toggle('good',s.state==='raw');
+   txt('fwWatchCount',s.state==='raw'?'RX '+s.rx.toLocaleString()+' B':'');
+   txt('fwWatchLast',s.state==='raw'?(s.last||'等待调试串口返回数据…'):'可先打开独立调试口，再回来下载。下载时保持接收，手动发送将锁定。');
+ }
+ function scan(){
+   if(!native||busy||scanning)return;
+   scanning=true;safe.checked=false;downloadPort.replaceChildren(new Option('正在查找…',''));ports=[];
+   send('ports');refresh()
+ }
+ function list(msg){
+   scanning=false;ports=msg.split(',').filter(p=>/^COM[1-9]\d{0,3}$/.test(p));
+   downloadPort.replaceChildren(new Option(ports.length?'请选择下载口':'未找到串口',''),...ports.map(n=>new Option(n,n)));
+   lastMonitor='?';safe.checked=false;refresh()
+ }
+ $('fwScan').onclick=scan;
+ $('fwWatch').onclick=()=>$('nav12').click();
+ serialBaud.onchange=downloadPort.onchange=()=>{safe.checked=false;refresh()};
  function refresh(){
-   $('fwDriver').textContent=probe.value==='dap'?'电脑端须识别为 CMSIS-DAP。先配对无线收发端，车端接 SWD，调试用 COM 口不能代替下载器。':'使用 ST-LINK 的 SWD 接口。只保留一个目标下载器。';
-   if(!workspaceOffline())safe.checked=false;
-   const why=busy?'正在操作，请保持供电和连接。':!native?'网页版仅检查文件。下载请使用 ArmDesk.exe。':!workspaceOffline()?'先断开主板串口并退出离线演示。':!fw?'请先选择有效的固件文件。':!tool?'请选择 OpenOCD 工具和脚本。':!safe.checked?'请核对主板与机械状态。':'下一步将显示最终确认。';
-   txt('fwState',why);burn.disabled=busy||!native||!workspaceOffline()||!fw||!tool||!safe.checked;
+   const uart=probe.value==='uart';
+   monitor();
+   const s=current();
+   const ok=permitted();
+   $('fwUart').hidden=!uart;$('fwClock').hidden=uart;$('fwToolRow').hidden=$('fwTool').hidden=uart;
+   $('fwWatchPanel').hidden=!native;
+   txt('fwType',uart?'USART · 8E1':'SWD');
+   txt('fwDriver',uart?'需进入 STM32 系统 Bootloader，下载口接支持 ISP 的 USART，调试口保持独立。写入时才打开下载口。':probe.value==='dap'?'电脑端须识别为 CMSIS-DAP。先配对无线收发端，车端接 SWD，可同时监听独立调试口。':'使用 ST-LINK 的 SWD 接口。只保留一个目标下载器。');
+   if(!ok||oldMode!==probe.value)safe.checked=false;
+   oldMode=probe.value;
+   const why=busy?'下载中，调试口只接收。请保持供电和连接。':!native?'当前版本仅检查文件。下载请使用 Windows EXE。':s.state==='loop'?'请先退出本机回环。':s.writing?'请等待本次串口写入完成。':uart&&!downloadPort.value?'请选一个与调试口不同的下载串口。':!ok?'请先断开主板协议连接，退出演示并锁定运动。':!fw?'请先选择有效的固件文件。':!uart&&!tool?'请选择 OpenOCD 工具和脚本。':!safe.checked?'请核对主板与机械状态。':'下一步将显示最终确认。';
+   txt('fwState',why);burn.disabled=busy||!native||!ok||!fw||(!uart&&!tool)||!safe.checked;
    txt('fwBurn',busy?'正在处理…':run.checked?'写入、校验并运行':'写入并校验');
+   txt('fwRunLabel',uart?'校验通过后跳转运行程序':'校验通过后复位运行程序');
    for(const e of [probe,safe,run,$('fwSpeed'),$('fwPick')])e.disabled=busy;
-   $('fwPath').disabled=busy||!native||!workspaceOffline();
+   for(const e of [downloadPort,serialBaud,$('fwScan')])e.disabled=busy||scanning||!native;
+   $('fwPath').disabled=busy||!native||!ok;
    if(busy)$('demo').disabled=$('connect').disabled=true
  }
+
  async function file(f){
    if(!f||busy)return;
    const id=++order;fw=null;safe.checked=run.checked=false;$('fwMap').hidden=true;
@@ -13693,25 +13748,28 @@ window.FwDesk=(()=>{
  }
  $('fwPick').onclick=()=>$('fwInput').click();$('fwInput').onchange=e=>{file(e.target.files[0]);e.target.value=''};
  run.onchange=safe.onchange=refresh;
- probe.onchange=$('fwSpeed').onchange=()=>{safe.checked=false;refresh()};
+ probe.onchange=()=>{safe.checked=run.checked=false;refresh();if(probe.value==='uart')scan()};
+ $('fwSpeed').onchange=()=>{safe.checked=false;refresh()};
  $('fwPath').onclick=()=>send('picker');
  $('fwLogSave').onclick=()=>download('ArmDesk-Firmware-'+Date.now()+'.log',log.textContent);
  burn.onclick=()=>{
    refresh();if(burn.disabled)return;
-   busy=true;refresh();
-   append('请求确认 · '+probe.selectedOptions[0].text+' · '+$('fwSpeed').value+' kHz');
-   send(['flash',probe.value,$('fwSpeed').value,run.checked?'1':'0',fw.sha,btoa(unescape(encodeURIComponent(fw.name))),btoa(fw.content)].join('|'))
+   busy=true;window.TerminalDesk?.listenOnly();refresh();
+   const route=probe.value==='uart'?downloadPort.value+','+serialBaud.value:$('fwSpeed').value;
+   append('请求确认 · '+probe.selectedOptions[0].text+' · '+route+(probe.value==='uart'?' bps':' kHz')+' · 调试口 '+(current().name||'未连接'));
+   send(['flash',probe.value,route,run.checked?'1':'0',fw.sha,btoa(unescape(encodeURIComponent(fw.name))),btoa(fw.content)].join('|'))
  };
  native?.addEventListener('message',e=>{
    if(typeof e.data!=='string'||!e.data.startsWith('fw|'))return;
    const [,kind,data]=e.data.split('|'),msg=unpack(data);
+   if(kind==='ports'){list(msg);return}
    if(kind==='tool'||kind==='missing'){tool=kind==='tool';$('fwTool').title=msg;txt('fwTool',tool?'已找到 · '+msg.split('\\').slice(-1)[0]:msg)}
    else if(kind==='log')append(msg);
    else{append(msg);busy=false;safe.checked=run.checked=false;window.refresh();$('fwResult').className='quiet '+(kind==='done'?'good':kind==='cancel'?'':'red');txt('fwResult',msg)}
    refresh()
  });
  if(native)send('tools');else txt('fwTool','请使用 Windows 桌面版。');
- refresh();return {refresh,busy:()=>busy}
+ refresh();return {refresh,busy:()=>busy,permitted,monitor}
 })();
 
 })();
@@ -13723,7 +13781,7 @@ window.TerminalDesk=(()=>{
  const toHex=a=>Array.from(a,n=>hexTable[n]).join(' ');
  const suffix={crlf:'\r\n',cr:'\r',lf:'\n','':''};
  let state='off',handle=null,reader=null,writer=null,writing=false,outputHex=false,inputHex=false,paused=false,renderTimer=0,rxTotal=0,txTotal=0;
- let items=[],remember=[],stored=0,dropped=0,decoder=new TextDecoder(),seqNo=0;
+ let latest='',items=[],remember=[],stored=0,dropped=0,decoder=new TextDecoder(),seqNo=0;
  function note(s,err=false){label('Note',s);el('Note').classList.toggle('red',err)}
  function payload(){
    const raw=el('Draft').value;
@@ -13745,7 +13803,7 @@ window.TerminalDesk=(()=>{
      const bytes=payload();valid=bytes.length>0;
      label('Size',bytes.length+' B');label('Preview',valid?toHex(bytes):'—');el('Preview').classList.remove('red')
    }catch(e){label('Size','—');label('Preview',e.message);el('Preview').classList.add('red')}
-   el('Send').disabled=!valid||writing||!(state==='loop'||state==='raw'&&el('Allow').checked)
+   el('Send').disabled=!!window.FwDesk?.busy()||!valid||writing||!(state==='loop'||state==='raw'&&el('Allow').checked)
  }
  function sync(){
    const active=state!=='off',real=state==='raw',loop=state==='loop',settled=state==='off'||loop||real;
@@ -13763,19 +13821,21 @@ window.TerminalDesk=(()=>{
      $('state').textContent=loop?'本机回环':'串口助手占用';
      $('wsOpen').disabled=true
    }
-   if(!$('tab12').hidden)preview()
+   el('Allow').disabled=!!window.FwDesk?.busy();preview()
  }
  function record(dir,bytes){
    const a=bytes.slice(),t=new Date();
    if(dir==='RX')rxTotal+=a.length;else txTotal+=a.length;
    const body=dir==='RX'?decoder.decode(a,{stream:true}):dec.decode(a);
    const row={dir,bytes:a,body,t,hex:toHex(a),id:++seqNo};
+   if(dir==='RX')latest='RX  '+(outputHex?row.hex:row.body.replace(/[\x00-\x1f\x7f]/g,' ').trim()||row.hex).slice(-150);
    items.push(row);stored+=a.length;
    while(items.length>1500||stored>524288){stored-=items.shift().bytes.length;dropped++}
    schedule()
  }
  const line=r=>outputHex?r.hex:r.body.replace(/[\x00-\x09\x0b-\x1f\x7f]/g,ch=>ch==='\r'?'\\r':ch==='\t'?'\\t':'\\x'+hexTable[ch.charCodeAt(0)]).replace(/\n/g,'\\n\n');
  function paint(){
+   if(!$('tab11').hidden)window.FwDesk?.monitor();
    if($('tab12').hidden)return;
    label('Tx',txTotal.toLocaleString());label('Rx',rxTotal.toLocaleString());
    if(paused){label('Count','暂停显示 · 仍在记录');return}
@@ -13844,7 +13904,7 @@ window.TerminalDesk=(()=>{
      handle=p;
      await p.open({baudRate,dataBits:8,stopBits:1,parity:'none',flowControl:'none',bufferSize:8192});
      if(p!==handle){await p.close();return}
-     reader=p.readable.getReader();writer=p.writable.getWriter();
+     reader=p.readable.getReader();writer=p.writable.getWriter();latest='';
      const r=reader;el('Allow').checked=false;change('raw');
      note('接收中。手动发送原始字节，不添加协议头。全停按钮只能关闭此连接，不能保证设备停机。');
      while(handle===p&&state==='raw'){
@@ -13858,10 +13918,10 @@ window.TerminalDesk=(()=>{
    }
  }
  async function transmit(){
-   if(el('Send').disabled||writing||$('tab12').hidden||!(state==='loop'||state==='raw'&&el('Allow').checked))return;
+   if(window.FwDesk?.busy()||el('Send').disabled||writing||$('tab12').hidden||!(state==='loop'||state==='raw'&&el('Allow').checked))return;
    const data=payload();if(!data.length)return;
    const o={text:el('Draft').value,end:el('End').value,hex:inputHex};const active=state,p=handle;
-   writing=true;sync();
+   writing=true;sync();window.FwDesk?.refresh();
    try{
      if(active==='raw')await writer.write(data);
      if(active!==state||p!==handle)return;
@@ -13870,7 +13930,7 @@ window.TerminalDesk=(()=>{
      note(active==='loop'?'本机回环已回送相同字节。':'已写入串口 '+data.length+' 字节。请查看 RX 确认设备是否应答。');
      remember=[o,...remember.filter(a=>a.text!==o.text||a.hex!==o.hex||a.end!==o.end)].slice(0,8);history()
    }catch(e){if(handle===p)await close('写入失败，请核对串口状态。',true)}
-   finally{writing=false;sync()}
+   finally{writing=false;sync();window.FwDesk?.refresh()}
  }
  el('Open').onclick=open;
  el('Loop').onclick=()=>{
@@ -13884,14 +13944,17 @@ window.TerminalDesk=(()=>{
  el('Dir').onchange=el('Query').oninput=el('Tail').onchange=redraw;
  el('Baud').oninput=sync;el('Draft').oninput=el('End').onchange=preview;
  el('Erase').onclick=()=>{el('Draft').value='';preview()};
- el('Clean').onclick=()=>{items=[];remember=[];stored=txTotal=rxTotal=dropped=0;decoder=new TextDecoder();history();el('Rows').replaceChildren();el('Blank').hidden=false;paint()};
+ el('Clean').onclick=()=>{latest='';items=[];remember=[];stored=txTotal=rxTotal=dropped=0;decoder=new TextDecoder();history();el('Rows').replaceChildren();el('Blank').hidden=false;paint()};
  el('Pause').onclick=()=>{paused=!paused;label('Pause',paused?'继续显示':'暂停显示');redraw()};
  el('Save').onclick=()=>{
    const out=items.map(r=>r.t.toISOString()+'\t'+r.dir+'\t'+r.bytes.length+'\t'+r.hex+'\t'+JSON.stringify(r.body));
    download('ArmDesk-UART-'+Date.now()+'.log','UTC\t方向\t字节数\tHEX\tUTF-8 (JSON)\r\n'+out.join('\r\n'))
  };
  window.addEventListener('pagehide',()=>{if(state!=='off')close()});
- sync();return {busy:()=>state!=='off',sync,show:()=>{sync();redraw()},close}
+ sync();return {
+   status:()=>({state,name:handle?.name||'',baud:el('Baud').value,rx:rxTotal,last:latest,writing}),
+   listenOnly:()=>{el('Allow').checked=false;sync();if(state==='raw')note('下载期间只接收，结束后请重新核对指令再允许发送。')},
+   busy:()=>state!=='off',sync,show:()=>{sync();redraw()},close}
 })();
 
 
