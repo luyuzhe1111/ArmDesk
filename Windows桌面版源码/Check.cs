@@ -163,6 +163,16 @@ namespace ArmDesk
               await Check("Flash guard","return !FwDesk.busy()&&!$('connect').disabled&&!$('demo').disabled&&locked");
             }
             if(ProbeScript(true,"500",false).Contains("reset run"))throw new Exception("unexpected reset");
+            await Check("Raw port chooser",@"$('nav12').click();$('utOpen').click();return $('nativeDialog').open&&$('nativeTitle').textContent==='打开原始串口'&&$('nativeOpen').disabled");
+            await Task.Delay(320);
+            await Check("Raw cancel","$('nativeCancel').click();return true");
+            await Task.Delay(320);
+            await Check("Raw local roundtrip",@"
+              $('utLoop').click();$('utDraft').value='ArmDesk 2.12';$('utEnd').value='crlf';$('utDraft').dispatchEvent(new Event('input'));$('utSend').click();
+              $('utInputHex').click();$('utDraft').value='AA 55 01 03 00 FE';$('utEnd').value='';$('utDraft').dispatchEvent(new Event('input'));$('utSend').click();
+              $('utHex').click();return $('connect').disabled&&$('demo').disabled&&$('utTx').textContent==='20'&&$('utRx').textContent==='20'&&$('utRows').children.length===4");
+            await Screenshot("terminal");
+            await Check("Raw close","$('utLoop').click();return !TerminalDesk.busy()&&!$('connect').disabled");
             await Check("No device", "return !port&&!fake&&!ready&&locked&&!working&&!pending");
 
             if(serial.IsOpen)throw new Exception("Unexpected port");

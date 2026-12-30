@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ArmDesk 2.11 · 工训调试台</title>
+<title>ArmDesk 2.12 · 工训调试台</title>
 <style>
 /* ArmDesk desktop */
 :root{color-scheme:light;--bg:#f5f6f8;--p:#fff;--edge:#e1e5eb;--f:#1c2027;--m:#667183;--brand:#007aff;--b:#0074ec;--orange:#aa5505;--r:#d83331;--rail:202px;--top:72px;--g:20px;--card:0 2px 5px #0c244004,0 1px 2px #18233804}
@@ -1409,6 +1409,36 @@ dialog{width:min(460px,90vw);background:var(--p);border:1px solid #dddfe3;border
 @media(max-width:900px){.extGrid{grid-template-columns:minmax(0,1fr)}#camCard{min-height:0}#camFrame{min-height:0;aspect-ratio:4/3;flex:auto}#tab10.big #camFrame{height:65vh;aspect-ratio:auto}.extSide>.panel,#cadPanel{padding:16px}#tab5.cad-solo .viewport{min-height:355px}}
 @media(max-width:570px){#cadOpen{font-size:11px;padding:4px 6px}#cadOpen svg{display:none}#tab5 .viewControls{inset:10px 8px auto;gap:4px}#tab5 .seg.glass button{padding-inline:6px;font-size:12px}#tab5 .square{width:31px}#camEmpty>svg{display:none}#camEmpty{gap:3px}#camEmpty span{font-size:11px}#camTip{min-width:80%}.camBar button{font-size:12px}.camBar .flex{gap:5px}.extRows{gap:7px 12px}}
 
+#tab12{display:grid;gap:var(--g)}
+.term-top,.term-state,.ut-baud,.ut-tail,.term-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.term-top{justify-content:space-between;padding-block:15px}.term-state{gap:14px;padding-left:8px}
+#utLight{color:#92a0b5;box-shadow:0 0 0 5px #f0f3f7;width:9px;height:9px}
+#utLight[data-on=yes]{color:#10ad77;box-shadow:0 0 0 5px #e1f7f0}
+.term-state b,.term-state small{display:block}.term-state b{font-size:15px}.term-state small{margin-top:2px}
+.ut-baud input,.ut-tail select{width:124px;margin:0}
+.term-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,27vw,440px);gap:var(--g);align-items:start}
+.term-list{min-height:490px;height:clamp(490px,calc(100dvh - var(--top) - 3 * var(--g) - 130px),1100px);display:flex;flex-direction:column;gap:14px}
+.term-filters input{flex:1;min-width:100px}
+#utScroll{display:flex;flex-direction:column;border-radius:13px;border:1px solid #e5e9f1;overflow:auto;flex:1;min-height:180px;scrollbar-width:thin;background:#f9fbff}
+#utBlank{margin:auto;display:grid;justify-items:center;gap:8px;padding:18px;color:#61718a;text-align:center;font-size:13px}#utBlank strong{color:#24374f;font-size:16px}#utBlank svg{width:40px;height:40px;color:#6b8eb9;stroke-width:1.5;margin-bottom:6px}
+#utRows>div{padding:10px 12px;display:grid;align-items:baseline;gap:10px;grid-template-columns:90px 31px minmax(0,1fr) auto;font:13px/1.65 Consolas,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid #e6ebf3}
+#utRows>div:nth-child(odd){background:#fff}#utRows>div:last-child{border:none}
+#utRows b{text-align:center;font-size:12px;border-radius:6px;background:#e4f7f1}#utRows b.blue{background:#e5f1ff}
+#utRows small{font:12px/1.6 Consolas,Menlo,monospace;color:#677890}.term-bottom{font-size:13px}.term-bottom .flex{gap:16px}
+#utDraft,#utPreview{font:14px/1.6 Consolas,Menlo,monospace;padding:11px;border-radius:11px;width:100%;min-width:0;overflow-wrap:anywhere}
+#utDraft{resize:vertical;border:1px solid #dbe1eb;background:#fafbfe;min-height:82px;max-height:240px;outline-color:var(--brand)}
+#utPreview{background:#f1f5fb;font-size:13px;max-height:84px;overflow:auto;margin-top:5px;color:#2a557c}
+#utPreview.red,#utNote.red{color:#bc342a}
+#utHistory{display:grid;gap:4px;max-height:136px;overflow:auto;scrollbar-width:thin}
+#utHistory button{justify-content:start;background:#f5f7fa;max-width:100%;min-width:0;font-size:12px;border:none;padding:7px 9px;min-height:32px}
+#utHistory span{overflow:hidden;white-space:pre;text-overflow:ellipsis;font:13px Consolas,Menlo,monospace}
+#utHistory small{margin-left:auto}
+#nav12.ut-on::after{content:"";background:#20b382;margin-left:auto;border-radius:50%;width:7px;height:7px}
+@media(min-width:1011px){#rail #tabs button{height:clamp(30px,4.02vh,40px)}}
+@media(max-height:825px){#tab12 .panel{padding:13px 15px;gap:10px}#utDraft{height:90px}}
+@media(max-width:950px){.term-grid{grid-template-columns:minmax(0,1fr)}.term-list{height:52vh;min-height:355px}.term-top{gap:13px}}
+@media(max-width:580px){#tab12 .panel{padding:12px;gap:11px}.term-filters input{min-width:100%}.term-top button{padding-inline:9px}#utRows>div{grid-template-columns:85px 32px auto;padding:6px 9px;font-size:12px;gap:4px}#utRows span{grid-column:1/-1;grid-row:2}#utRows small:last-child{text-align:right}.term-list{min-height:420px}.ut-baud{width:100%}.ut-baud input{flex:1}}
+
 </style></head><body>
 <aside id="rail">
   <div id="brand"><div class="mark"><svg width="28" height="28" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 26h17M6 25l2-6m8 6-2-6m-5-6L6 9a4 4 0 0 1 2-5l10-2a4 4 0 0 1 4 2l3 5-5 3-3-4-5 2 2 3m8 0v4l3 2m0-8 3 2v4"/><circle cx="11" cy="16" r="4"/><circle cx="11" cy="16" r="1" fill="white" stroke="none"/></svg></div><div>ArmDesk<small>工训调试台</small></div></div>
@@ -2179,7 +2209,41 @@ dialog{width:min(460px,90vw);background:var(--p);border:1px solid #dddfe3;border
   <div id="pfReturn" hidden><span id="pfBackNote"></span>
     <div class="flex"><button class="bare" id="pfDismiss">关闭</button><button id="pfBack" class="p small">返回复查</button></div>
   </div>
-  <section id="tab10" class="extGrid" hidden aria-label="MaixCAM 无线图传">
+  <section id="tab12" hidden aria-label="串口助手">
+ <div class="term-top panel">
+  <div class="term-state"><span id="utLight" class="dot"></span><div><b id="utStatus">串口未打开</b><small id="utSub">原始收发 · 8N1</small></div></div>
+  <div class="flex"><label class="ut-baud">波特率<input id="utBaud" list="utRates" type="number" min="300" max="4000000" step="1" required value="115200"></label>
+  <datalist id="utRates"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option><option>230400</option><option>460800</option><option>921600</option></datalist>
+  <button class="p" id="utOpen">选择并打开串口</button><button class="a" id="utLoop">本机回环</button></div>
+ </div>
+ <div class="term-grid">
+  <div class="panel term-list">
+   <div class="between"><h2>收发记录</h2><div class="flex"><button id="utPause" class="small">暂停显示</button><button id="utSave" class="small">导出日志</button><button id="utClean" class="bare">清空</button></div></div>
+   <div class="term-filters"><div class="seg"><button id="utText" class="chosen">文本</button><button id="utHex">HEX</button></div>
+    <select id="utDir" aria-label="筛选方向"><option value="">全部</option><option value="RX">接收 RX</option><option value="TX">发送 TX</option></select>
+    <input id="utQuery" placeholder="搜索当前显示内容" aria-label="搜索收发记录" type="search" maxlength="128"></div>
+   <div id="utScroll" tabindex="0" aria-label="原始串口记录">
+    <div id="utBlank"><i data-icon="uart3"></i><strong>等待收发数据</strong><p>打开串口即可接收，也可以先用本机回环试发。</p></div>
+    <div id="utRows"></div>
+   </div>
+   <div class="between term-bottom"><div class="flex"><span class="blue">TX <b id="utTx">0</b> B</span><span class="good">RX <b id="utRx">0</b> B</span></div><small id="utCount">0 条</small><label class="toggle"><input id="utTail" type="checkbox" checked><span></span>自动滚动</label></div>
+  </div>
+  <div class="extSide">
+   <div class="panel">
+    <div class="between"><h2>手动发送</h2><div class="seg"><button id="utInputText" class="chosen">文本</button><button id="utInputHex">HEX</button></div></div>
+    <textarea id="utDraft" aria-label="待发送内容" placeholder="输入 UTF-8 文本" rows="5" spellcheck="false" maxlength="16384"></textarea>
+    <div class="between"><label class="ut-tail">结尾<select id="utEnd"><option value="">不追加</option><option value="crlf">CR + LF</option><option value="lf">LF</option><option value="cr">CR</option></select></label><button class="bare" id="utErase">清空输入</button></div>
+    <div><div class="between"><small>实际发送字节 · HEX</small><small id="utSize">0 B</small></div><div id="utPreview">—</div></div>
+    <label id="utGuard" class="fwCheck" hidden><input id="utAllow" type="checkbox">允许手动发送。我已核对目标设备和指令，确认机构安全。</label>
+    <button id="utSend" class="p extFull" disabled>发送</button>
+    <p id="utNote" class="quiet" role="status">不发送握手或心跳。主板调试与串口助手只能选一个连接。</p>
+   </div>
+   <div class="panel"><div class="between"><h3>最近发送</h3><small>点击填入，不会立即发送</small></div><div id="utHistory"><small>暂无记录</small></div></div>
+  </div>
+ </div>
+</section>
+
+<section id="tab10" class="extGrid" hidden aria-label="MaixCAM 无线图传">
  <div id="camCard" class="modelcard">
   <div id="camFrame">
    <div id="camDisplay" hidden><canvas id="camCanvas" width="640" height="480"></canvas><img id="camWeb" alt="MaixCAM 网络图像" referrerpolicy="no-referrer" hidden><svg id="camOverlay" viewBox="0 0 640 480" preserveAspectRatio="none" aria-hidden="true"><path id="camCross" d="M283 240h28m18 0h28m-37-37v28m0 18v28M301 240a19 19 0 1 1 38 0a19 19 0 1 1-38 0" stroke="#ffe467" stroke-width="1.8" fill="none"/><g id="camPick" visibility="hidden" stroke="#42e9ff" fill="none" stroke-width="2"><circle r="10"/><path d="M-16 0H16M0-16V16"/></g></svg></div>
@@ -2320,6 +2384,8 @@ const btn=(label,code,type='move',cl='')=>`<button class="${cl}" data-need="${ty
 $('metrics').innerHTML=[['当前动作','待机','已放置　— / 3',4],['物块坐标','— , —','目标　80 , 80 px',3],['底盘速度','— / —','前向 / 左向　mm/s',1],['无线链路','离线','等待主板握手',5]].map(([n,v,d,i],k)=>`<div class="metric">${icon(i,19)}<small>${n}</small><div class="value" id="m${k}">${v}</div><small id="d${k}">${d}</small></div>`).join('');
 $('legend').innerHTML=['目标点','物块中心','偏差 X / Y','颜色','连续到位','帧龄'].map((n,i)=>`<div>${n}<b class="${i===0?'yellow':i===1?'good':''}" id="l${i}">—</b></div>`).join('');
 const icons={
+ uart3:'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM6 9l3 3-3 3m6 0h5',
+
   stream:'M3 6h12a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 15 18H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM17 10l5-3v10l-5-3',
   chipin:'M6 4h12q2 0 2 2v12q0 2-2 2H6q-2 0-2-2V6q0-2 2-2ZM8 2v2m4-2v2m4-2v2M8 20v2m4-2v2m4-2v2M2 8h2m-2 4h2m-2 4h2m16-8h2m-2 4h2m-2 4h2M12 8v8m-3-3 3 3 3-3',
   layers3:'M12 2 2 7l10 5 10-5ZM2 12l10 5 10-5M2 17l10 5 10-5',
@@ -2357,14 +2423,14 @@ const icons={
 };
 function glyph(k,w=18){return `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="${['prev','next','play','pause'].includes(k)?'currentColor':'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${icons[k]}"/></svg>`}
 all('[data-icon]').forEach(e=>e.outerHTML=glyph(e.dataset.icon));
-const tabs=['步进电机','舵机调试','底盘移动','视觉对准','抓取放置','三维调试','道路地图','调试回放','行程检查','模型标定','MaixCAM 图传','固件下载'];
-const navIds=[5,10,8,6,7,9,0,1,2,11,3,4],navIcons=['motor','servo','car','scan','grab','cube','map','replay','travel','calibrate','stream','chipin'];
+const tabs=['步进电机','舵机调试','底盘移动','视觉对准','抓取放置','三维调试','道路地图','调试回放','行程检查','模型标定','MaixCAM 图传','固件下载','串口助手'];
+const navIds=[5,10,12,8,6,7,9,0,1,2,11,3,4],navIcons=['motor','servo','car','scan','grab','cube','map','replay','travel','calibrate','stream','chipin','uart3'];
 $('tabs').innerHTML=navIds.map(i=>({5:'工作台',0:'设备调试',3:'任务调试'}[i]?`<small>${({5:'工作台',0:'设备调试',3:'任务调试'})[i]}</small>`:'')+`<button id="nav${i}" onclick="tab(${i})">${glyph(navIcons[i],19)}${tabs[i]}</button>`).join('');
 $('pages').innerHTML=tabs.slice(0,5).map((n,i)=>`<div class="stack" id="tab${i}" hidden></div>`).join('');
 function tab(i){
  tabs.forEach((n,k)=>{$('tab'+k).hidden=k!==i;$('nav'+k).classList.toggle('active',k===i);$('nav'+k).setAttribute('aria-current',i===k?'page':'false')});
  txt('pageTitle',tabs[i]);$('classic').hidden=i>4;
- window.MaixView?.page(i);window.FwDesk?.refresh();window.ArmStudio?.moveControls(i===5);window.scrollTo(0,0);
+ if(i===12)window.TerminalDesk?.show();window.MaixView?.page(i);window.FwDesk?.refresh();window.ArmStudio?.moveControls(i===5);window.scrollTo(0,0);
  if(i===2)plot();
  if(i===5)window.ArmStudio?.show();else window.ArmStudio?.pause();
  window.TravelDesk?.leave(i);if(i===8)window.TravelDesk?.show();
@@ -2452,7 +2518,7 @@ function validCal(){
  return Math.min(a,b)>=5&&Math.max(a,b)<=200&&Math.abs(r*g-s*f)>.35*a*b
 }
 function workspaceOffline(){
- return !port&&!fake&&!ready&&!opening&&!closing&&!pending&&!working&&!ownStop
+ return !window.TerminalDesk?.busy()&&!port&&!fake&&!ready&&!opening&&!closing&&!pending&&!working&&!ownStop
 }
 function refresh(){
  txt('motion',$('m0').textContent); const link=!!port||fake,cal=validCal(),dirty=!current||current.join()!==readCfg().join()||factor.some((k,i)=>!$('c'+i).checkValidity());
@@ -2477,7 +2543,7 @@ function refresh(){
  txt('m3',fake?'演示':ready?'在线':link?'握手中':'离线');$('m3').className='value '+(ready?'good':'');
  txt('d3',ready?($('baud').value==='0'?$('manualBaud').value:$('baud').value)+' 8N1　坏帧 '+bad:'等待主板握手');
  for(let i of [21,23,25,27,29,37,39,31,33,35])txt('pre'+i,$('c'+i).value+'°');
- const target=readCfg().slice(42,44);txt('d1','目标　'+target.join(' , ')+' px'+(current&&dirty?' *':''));txt('l0',target.join(' , '));scope()
+ const target=readCfg().slice(42,44);txt('d1','目标　'+target.join(' , ')+' px'+(current&&dirty?' *':''));txt('l0',target.join(' , '));scope();window.TerminalDesk?.sync()
 }
 function scope(){
  const c=$('scope').getContext('2d'),a=readCfg(),[x,y]=a.slice(42,44),u=status[9],v=status[10];
@@ -2574,6 +2640,11 @@ function request(msg){
  sendWire(msg);refresh()
 }
 function halt(reason='手动全停'){
+ if(window.TerminalDesk?.busy()){
+   window.ArmStudio?.pause();window.FieldPlan?.pause();window.ReplayDesk?.pause();window.TravelDesk?.pause();
+   TerminalDesk.close('已请求关闭原始串口，未发送停机命令。',true);
+   notice('已退出串口助手。原始串口没有通用停机指令，请独立确认设备停稳。','bad');return
+ }
  window.ArmStudio?.pause();window.FieldPlan?.pause();window.ReplayDesk?.pause();window.TravelDesk?.pause();
  if($('modal').open)$('modal').close();
  locked=true;working=false;pending=null;
@@ -2600,6 +2671,7 @@ function initSession(){
  nonce=1+crypto.getRandomValues(new Uint32Array(1))[0]%900000000;connectAt=performance.now();timer=setInterval(tick,140);sendWire('HELLO,1');refresh()
 }
 async function connect(){
+ if(window.TerminalDesk?.busy()||window.FwDesk?.busy())return;
  if(port){await disconnect('已断开串口');return}
  if(!navigator.serial)return notice('请用桌面版 Edge 或 Chrome 直接打开此文件，当前浏览器不支持 Web Serial。','bad');
  let handle=null;
@@ -13643,4 +13715,184 @@ window.FwDesk=(()=>{
 })();
 
 })();
+</script><script>
+window.TerminalDesk=(()=>{
+ 'use strict';
+ const el=k=>$('ut'+k),label=(k,v)=>txt('ut'+k,v);
+ const enc=new TextEncoder(),dec=new TextDecoder(),hexTable=Array.from({length:256},(_,i)=>i.toString(16).toUpperCase().padStart(2,'0'));
+ const toHex=a=>Array.from(a,n=>hexTable[n]).join(' ');
+ const suffix={crlf:'\r\n',cr:'\r',lf:'\n','':''};
+ let state='off',handle=null,reader=null,writer=null,writing=false,outputHex=false,inputHex=false,paused=false,renderTimer=0,rxTotal=0,txTotal=0;
+ let items=[],remember=[],stored=0,dropped=0,decoder=new TextDecoder(),seqNo=0;
+ function note(s,err=false){label('Note',s);el('Note').classList.toggle('red',err)}
+ function payload(){
+   const raw=el('Draft').value;
+   let a;
+   if(inputHex){
+     const s=raw.trim().replace(/(^|[\s,])0x/gi,'$1').replace(/[\s,]+/g,'');
+     if(!s&&raw.trim())throw Error('请输入有效的十六进制字节。');
+     if(/[^0-9a-f]/i.test(s)||s.length%2||raw.trim().split(/[\s,]+/).some(p=>p&&(!/^(?:0x)?(?:[0-9a-f]{2})+$/i.test(p))))throw Error('HEX 每字节两位，例如 AA 01 0D 0A。');
+     a=Uint8Array.from(s.match(/../g)||[],x=>parseInt(x,16))
+   }else a=enc.encode(raw);
+   if(!a.length)return a;
+   const tail=enc.encode(suffix[el('End').value]);
+   if(a.length+tail.length>1024)throw Error('含结尾最多 1,024 字节，请分次发送。');
+   const bytes=new Uint8Array(a.length+tail.length);bytes.set(a);bytes.set(tail,a.length);return bytes
+ }
+ function preview(){
+   let valid=false;
+   try{
+     const bytes=payload();valid=bytes.length>0;
+     label('Size',bytes.length+' B');label('Preview',valid?toHex(bytes):'—');el('Preview').classList.remove('red')
+   }catch(e){label('Size','—');label('Preview',e.message);el('Preview').classList.add('red')}
+   el('Send').disabled=!valid||writing||!(state==='loop'||state==='raw'&&el('Allow').checked)
+ }
+ function sync(){
+   const active=state!=='off',real=state==='raw',loop=state==='loop',settled=state==='off'||loop||real;
+   const blocked=!!port||fake||opening||closing||!!pending||working||!!ownStop||window.FwDesk?.busy()||$('wsDialog').open;
+   const baud=el('Baud');
+   el('Open').disabled=!!blocked||loop||!settled||writing||(!real&&(!baud.checkValidity()||(!document.getElementById('tab12').hidden&&!navigator.serial)));
+   el('Loop').disabled=!!blocked||real||!settled||writing;
+   baud.disabled=active;el('Guard').hidden=!real;
+   label('Open',real?'关闭串口':'选择并打开串口');label('Loop',loop?'退出回环':'本机回环');
+   label('Status',({off:blocked?'请先退出其他连接':'串口未打开',raw:'串口已打开',loop:'本机回环 · 模拟',waiting:'正在打开…',ending:'正在关闭…'})[state]);
+   label('Sub',real?(handle?.name?handle.name+' · ':'')+baud.value+' bps · 8N1':loop?'发送内容将原样返回，不连接硬件':'原始收发 · 8N1');
+   el('Light').dataset.on=loop||real?'yes':'no';$('nav12').classList.toggle('ut-on',active);
+   if(active){
+     $('demo').disabled=$('connect').disabled=$('baud').disabled=$('manualBaud').disabled=true;
+     $('state').textContent=loop?'本机回环':'串口助手占用';
+     $('wsOpen').disabled=true
+   }
+   if(!$('tab12').hidden)preview()
+ }
+ function record(dir,bytes){
+   const a=bytes.slice(),t=new Date();
+   if(dir==='RX')rxTotal+=a.length;else txTotal+=a.length;
+   const body=dir==='RX'?decoder.decode(a,{stream:true}):dec.decode(a);
+   const row={dir,bytes:a,body,t,hex:toHex(a),id:++seqNo};
+   items.push(row);stored+=a.length;
+   while(items.length>1500||stored>524288){stored-=items.shift().bytes.length;dropped++}
+   schedule()
+ }
+ const line=r=>outputHex?r.hex:r.body.replace(/[\x00-\x09\x0b-\x1f\x7f]/g,ch=>ch==='\r'?'\\r':ch==='\t'?'\\t':'\\x'+hexTable[ch.charCodeAt(0)]).replace(/\n/g,'\\n\n');
+ function paint(){
+   if($('tab12').hidden)return;
+   label('Tx',txTotal.toLocaleString());label('Rx',rxTotal.toLocaleString());
+   if(paused){label('Count','暂停显示 · 仍在记录');return}
+   const q=el('Query').value.toLowerCase(),d=el('Dir').value;
+   const matched=items.filter(r=>(!d||r.dir===d)&&(!q||line(r).toLowerCase().includes(q)));
+   const rows=el('Rows'),sc=el('Scroll'),tail=el('Tail').checked;
+   let show=matched.slice(-250);
+   if(!tail&&rows.childElementCount&&rows.firstChild.dataset.id){
+     const at=matched.findIndex(r=>r.id===+rows.firstChild.dataset.id);
+     if(at>=0)show=matched.slice(at,at+250)
+   }
+   const visible=new Set(show.map(r=>String(r.id)));
+   for(const x of [...rows.children])if(!visible.has(x.dataset.id))x.remove();
+   const frag=document.createDocumentFragment();
+   for(const r of show.slice(rows.childElementCount)){
+     const node=document.createElement('div');node.dataset.id=r.id;
+     const stamp=document.createElement('small'),tag=document.createElement('b'),body=document.createElement('span'),size=document.createElement('small');
+     stamp.textContent=r.t.toTimeString().slice(0,8)+'.'+String(r.t.getMilliseconds()).padStart(3,'0');
+     tag.className=r.dir==='TX'?'blue':'good';tag.textContent=r.dir;
+     size.textContent=r.bytes.length+' B';body.textContent=line(r)||'…';node.append(stamp,tag,body,size);frag.append(node)
+   }
+   rows.append(frag);el('Blank').hidden=!!matched.length;
+   el('Blank').querySelector('strong').textContent=items.length?'没有匹配的记录':'等待收发数据';
+   el('Blank').querySelector('p').textContent=items.length?'请检查筛选条件。':'打开串口即可接收，也可以先用本机回环试发。';
+   label('Count',show.length+' / '+matched.length+' 条'+(dropped?' · 已淘汰 '+dropped:''));
+   if(tail)sc.scrollTop=sc.scrollHeight
+ }
+ function schedule(){if(!renderTimer)renderTimer=setTimeout(()=>{renderTimer=0;paint()},65)}
+ function redraw(){if(!paused)el('Rows').replaceChildren();paint()}
+ function history(){
+   el('History').replaceChildren();
+   if(!remember.length){const no=document.createElement('small');no.textContent='暂无记录';el('History').append(no)}
+   remember.forEach(o=>{
+     const b=document.createElement('button'),s=document.createElement('span'),e=document.createElement('small');
+     s.textContent=o.text;e.textContent=(o.hex?'HEX':'UTF-8')+' '+o.end.toUpperCase();
+     b.append(s,e);b.onclick=()=>{el('Draft').value=o.text;el('End').value=o.end;setInput(o.hex)};el('History').append(b)
+   })
+ }
+ function setInput(v){
+   inputHex=v;el('InputText').classList.toggle('chosen',!v);el('InputHex').classList.toggle('chosen',v);
+   el('Draft').placeholder=v?'例如 AA 01 02 FF':'输入 UTF-8 文本';preview()
+ }
+ function setOutput(v){
+   outputHex=v;el('Text').classList.toggle('chosen',!v);el('Hex').classList.toggle('chosen',v);redraw()
+ }
+ function change(s){state=s;refresh();sync();paint()}
+ async function close(msg='串口助手已关闭。',err=false){
+   if(state==='off'||state==='ending')return;
+   const p=handle,r=reader,w=writer;handle=reader=writer=null;
+   change('ending');el('Allow').checked=false;
+   if(r)try{await r.cancel()}catch{}
+   try{r?.releaseLock()}catch{}
+   try{w?.releaseLock()}catch{}
+   if(p)try{await p.close()}catch{err=true;msg='端口关闭异常，请检查连接。'}
+   decoder=new TextDecoder();writing=false;change('off');note(msg,err)
+ }
+ async function open(){
+   if(state==='raw'){await close();return}
+   if(state!=='off'||el('Open').disabled||!workspaceOffline())return;
+   const baudRate=el('Baud').valueAsNumber;
+   change('waiting');note('请选择正确的设备。打开后仅接收数据。');
+   let p;
+   try{
+     p=await navigator.serial.requestPort({armDeskRaw:true,baudRate});
+     if(state!=='waiting')return;
+     handle=p;
+     await p.open({baudRate,dataBits:8,stopBits:1,parity:'none',flowControl:'none',bufferSize:8192});
+     if(p!==handle){await p.close();return}
+     reader=p.readable.getReader();writer=p.writable.getWriter();
+     const r=reader;el('Allow').checked=false;change('raw');
+     note('接收中。手动发送原始字节，不添加协议头。全停按钮只能关闭此连接，不能保证设备停机。');
+     while(handle===p&&state==='raw'){
+       const {value,done}=await r.read();
+       if(done)break;
+       if(value?.length&&handle===p)record('RX',value)
+     }
+     if(handle===p)await close('设备已断开，请检查连接。',true)
+   }catch(e){
+     if(state==='waiting'||handle===p&&p)await close(e.name==='NotFoundError'?'已取消选择。':'无法打开或读取串口，请检查权限、波特率和端口占用。',e.name!=='NotFoundError')
+   }
+ }
+ async function transmit(){
+   if(el('Send').disabled||writing||$('tab12').hidden||!(state==='loop'||state==='raw'&&el('Allow').checked))return;
+   const data=payload();if(!data.length)return;
+   const o={text:el('Draft').value,end:el('End').value,hex:inputHex};const active=state,p=handle;
+   writing=true;sync();
+   try{
+     if(active==='raw')await writer.write(data);
+     if(active!==state||p!==handle)return;
+     record('TX',data);
+     if(active==='loop')record('RX',data);
+     note(active==='loop'?'本机回环已回送相同字节。':'已写入串口 '+data.length+' 字节。请查看 RX 确认设备是否应答。');
+     remember=[o,...remember.filter(a=>a.text!==o.text||a.hex!==o.hex||a.end!==o.end)].slice(0,8);history()
+   }catch(e){if(handle===p)await close('写入失败，请核对串口状态。',true)}
+   finally{writing=false;sync()}
+ }
+ el('Open').onclick=open;
+ el('Loop').onclick=()=>{
+   if(state==='loop')return close('已退出本机回环。');
+   if(state!=='off'||!workspaceOffline())return;
+   change('loop');note('回环仅在本机模拟，不会访问串口。')
+ };
+ el('Send').onclick=transmit;el('Allow').onchange=preview;
+ el('Text').onclick=()=>setOutput(false);el('Hex').onclick=()=>setOutput(true);
+ el('InputText').onclick=()=>setInput(false);el('InputHex').onclick=()=>setInput(true);
+ el('Dir').onchange=el('Query').oninput=el('Tail').onchange=redraw;
+ el('Baud').oninput=sync;el('Draft').oninput=el('End').onchange=preview;
+ el('Erase').onclick=()=>{el('Draft').value='';preview()};
+ el('Clean').onclick=()=>{items=[];remember=[];stored=txTotal=rxTotal=dropped=0;decoder=new TextDecoder();history();el('Rows').replaceChildren();el('Blank').hidden=false;paint()};
+ el('Pause').onclick=()=>{paused=!paused;label('Pause',paused?'继续显示':'暂停显示');redraw()};
+ el('Save').onclick=()=>{
+   const out=items.map(r=>r.t.toISOString()+'\t'+r.dir+'\t'+r.bytes.length+'\t'+r.hex+'\t'+JSON.stringify(r.body));
+   download('ArmDesk-UART-'+Date.now()+'.log','UTC\t方向\t字节数\tHEX\tUTF-8 (JSON)\r\n'+out.join('\r\n'))
+ };
+ window.addEventListener('pagehide',()=>{if(state!=='off')close()});
+ sync();return {busy:()=>state!=='off',sync,show:()=>{sync();redraw()},close}
+})();
+
+
 </script></body></html>

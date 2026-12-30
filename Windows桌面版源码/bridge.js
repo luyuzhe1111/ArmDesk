@@ -22,6 +22,7 @@
      quitting=true;
      (async()=>{
        try{
+         if(window.TerminalDesk?.busy())await window.TerminalDesk.close();
          if(typeof leave==='function')leave();
          if(typeof disconnect==='function'&&typeof port!=='undefined'&&port)await disconnect('正在关闭程序');
          if(device)await device.close()
@@ -60,7 +61,7 @@
        return command('write|'+btoa(String.fromCharCode(...bytes)),900)
      },releaseLock(){}
    };
-   const handle={
+   const handle={name,
      async open({baudRate}){
        if(device||quitting||!Number.isInteger(baudRate)||baudRate<1||baudRate>4000000)throw Error('请选择有效的串口和速率');
        device=handle;
@@ -90,7 +91,7 @@
    };
    return handle
  }
- async function requestPort(){
+ async function requestPort(options={}){
    if(device||choosing||quitting)throw Error('已有串口会话');
    choosing=true;
    try{
@@ -107,6 +108,11 @@
        document.body.append(box);
        const ui=k=>box.querySelector('#native'+k),list=ui('Port'),ok=ui('Open'),refresh=ui('Refresh'),info=ui('Info');
        ui('Baud').textContent=(+document.getElementById('baud').value||document.getElementById('manualBaud').value)+' bps · 8N1';
+       if(options.armDeskRaw){
+         ui('Title').textContent='打开原始串口';
+         box.querySelector('p').textContent='选择需要监听的设备。打开后不会发送主板握手和心跳。';
+         ui('Baud').textContent=options.baudRate+' bps · 8N1';ok.textContent='打开'
+       }
        let chosen='';
        const scan=async()=>{
          list.disabled=ok.disabled=refresh.disabled=true;list.replaceChildren(new Option('正在查找…',''));info.textContent='正在读取本机串口列表…';

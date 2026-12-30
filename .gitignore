@@ -24,3 +24,6 @@ Thumbs.db
 test-profile/
 ArmDesk-工作区-*.json
 ArmDesk-MaixCAM-*.png
+
+!/预览-串口助手.png
+/dist/
