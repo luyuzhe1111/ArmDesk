@@ -27,7 +27,11 @@ namespace ArmDesk {
         int id;
         if(a[1]=="sw"){GetSW();return;}
         if(a[1]=="tools"){FindTools(false);return;}
-        if(a[1]=="picker"){if(!Program.Test&&!flashing&&!serial.IsOpen)FindTools(true);return;}
+        if(a[1]=="ports"){
+            try{Fw("ports",String.Join(",",SerialBridge.Ports()));}catch{Fw("ports","");}
+            return;
+        }
+        if(a[1]=="picker"){if(!Program.Test&&!flashing&&(!serial.IsOpen||serial.MonitorName!=null))FindTools(true);return;}
         if(a[1]=="flash"){Flash(a);return;}
         if(a.Length<3||!int.TryParse(a[2],out id)||id<1)return;
         if(a[1]=="camera"&&a.Length==4){OpenCamera(id,a[3]);return;}

@@ -64,7 +64,7 @@ namespace ArmDesk {
        Fw(ocd==null?"missing":"tool",ocd??"请点「选择工具」指定 openocd.exe。");
      }catch(Exception ex){ocd=scripts=null;Fw("missing",ex.Message);}
    }
-   static void ValidateImage(byte[] data,string digest){
+   static SerialIsp.Image ValidateImage(byte[] data,string digest){
       if(data.Length>2500000)throw new InvalidDataException("文件太大。");
       using(var hash=SHA256.Create()){
          string d=BitConverter.ToString(hash.ComputeHash(data)).Replace("-","").ToLowerInvariant();
@@ -96,6 +96,7 @@ namespace ArmDesk {
       if(sp%4!=0||!(sp>0x20000000&&sp<=0x20020000||sp>0x10000000&&sp<=0x10010000)||
          reset%2!=1||pc<8||pc+1>=hit.Length||!hit[pc]||!hit[pc+1])
          throw new InvalidDataException("无法确认 F407 程序入口。");
+      return new SerialIsp.Image{Bytes=payload,Used=hit};
    }
    // No user-supplied filenames in Tcl. The same debug session checks the device,
    // writes the file and verifies it before any optional reset-run.
@@ -165,35 +166,51 @@ if {[catch {armdesk_program} why]} {
         try{File.Delete(file);File.Delete(cfg);Directory.Delete(temp,false);}catch{}
       }
    }
-   async void Flash(string[] a){
+async void Flash(string[] a){
      if(flashing)return;
-     if(Program.Test||serial.IsOpen||closing||!File.Exists(ocd)||a.Length!=8){
-       Fw("err","当前无法下载。请断开串口、检查工具并退出演示。");return;
+     if(Program.Test||closing||done||a.Length!=8||(serial.IsOpen&&serial.MonitorName==null)){
+       Fw("err","当前无法下载。请断开主板协议连接，退出演示。串口助手可以保持监听。");return;
      }
-     flashing=true;
+     flashing=true;serial.ReceiveOnly=true;
      try{
-       if((a[2]!="dap"&&a[2]!="st")||(a[4]!="0"&&a[4]!="1")||a[7].Length>3400000)throw new InvalidDataException("下载参数不完整。");
-       bool dap=a[2]=="dap",run=a[4]=="1";
-       string script=ProbeScript(dap,a[3],run);
-       if(!dap&&!File.Exists(Path.Combine(scripts,@"interface\stlink-dap.cfg")))throw new InvalidDataException("缺少 ST-LINK DAP 配置。");
+       bool uart=a[2]=="uart",dap=a[2]=="dap",run=a[4]=="1";
+       if((!uart&&!dap&&a[2]!="st")||(a[4]!="0"&&a[4]!="1")||a[7].Length>3400000)throw new InvalidDataException("下载参数不完整。");
+       string script=null,route;
+       if(uart){
+         if(!SerialIsp.ValidRoute(a[3],serial.MonitorName)||!SerialBridge.Ports().Contains(a[3].Split(',')[0]))
+             throw new InvalidDataException("请刷新后选择与调试口不同的有效下载串口。");
+         route="串口 ISP · "+a[3].Replace(","," · ")+" bps · 8E1\n确认主板已进入系统引导，使用专用下载口。";
+       }else{
+         if(!File.Exists(ocd))throw new InvalidDataException("请选择 OpenOCD。");
+         script=ProbeScript(dap,a[3],run);
+         if(!dap&&!File.Exists(Path.Combine(scripts,@"interface\stlink-dap.cfg")))throw new InvalidDataException("缺少 ST-LINK DAP 配置。");
+         route=(dap?"CMSIS-DAP":"ST-LINK")+" · "+a[3]+" kHz\n"+ocd+"\n"+scripts;
+       }
        string name=Path.GetFileName(Encoding.UTF8.GetString(Convert.FromBase64String(a[6])));
        byte[] data=Convert.FromBase64String(a[7]);
-       await Task.Run(()=>ValidateImage(data,a[5]));
-       if(serial.IsOpen||closing||done||await core.ExecuteScriptAsync("workspaceOffline() && locked && !!window.FwDesk?.busy()")!="true")
-         throw new InvalidOperationException("请先锁定并断开调试连接。");
+       var image=await Task.Run(()=>ValidateImage(data,a[5]));
+       if((serial.IsOpen&&serial.MonitorName==null)||closing||done||
+           await core.ExecuteScriptAsync("!!window.FwDesk?.permitted() && FwDesk.busy()")!="true")
+         throw new InvalidOperationException("请断开主板协议连接，确认下载口和调试口独立。");
+       string monitor=serial.MonitorName;
        var answer=MessageBox.Show(this,"将擦除所涉及的 Flash 扇区并写入新程序。\n\n"+name+"\nSHA-256  "+a[5]+
-          "\nSTM32F407VET6 · "+(dap?"CMSIS-DAP":"ST-LINK")+" · "+a[3]+" kHz\n"+ocd+"\n"+scripts+
-          "\n\n"+(run?"校验成功后将复位运行，车辆可能立即动作！":"校验后保持暂停，重新上电可启动程序。")+
+          "\nSTM32F407VET6 · "+route+"\n调试串口 · "+(monitor==null?"未连接":monitor+"（仅接收）")+
+          "\n\n"+(run?"校验成功后将"+(uart?"跳转":"复位")+"运行，车辆可能立即动作！":"校验后不请求运行。下次复位或上电仍可能启动程序。")+
           "\n请确认只连接了一台目标车、驱动断电、机构已支撑，并已备份原固件。是否继续？",
           "ArmDesk · 确认刷写",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2);
        if(answer!=DialogResult.Yes){Fw("cancel","已取消，未打开下载器。");return;}
-       if(closing||serial.IsOpen||done)throw new InvalidOperationException("连接状态已改变，下载取消。");
+       if(closing||done||serial.MonitorName!=monitor||(serial.IsOpen&&monitor==null))throw new InvalidOperationException("连接状态已改变，下载取消。");
        Fw("log","正在连接下载器并核对芯片系列、Flash 容量…");
-       bool ok=await Task.Run(()=>ExecuteFlash(data,script,run));
-       if(!ok)throw new IOException("未确认完整写入与校验。请保持驱动断电，检查日志、下载器配对与 SWD 接线。");
-       Fw("done",run?"校验通过，已发送复位运行指令。请独立确认程序状态。":"校验通过，主控已暂停。下次复位或上电可运行。");
-     }catch(Exception ex){Fw("err",ex.Message);}
-     finally{flashing=false;}
+       if(uart){
+          await Task.Run(()=>SerialIsp.Download(a[3],monitor,image,run,t=>Fw("log",t)));
+          Fw("done",run?"校验通过，主板已确认跳转指令。请核对调试口输出并恢复正常启动配置。":"校验通过，未跳转。请恢复正常启动配置，在安全条件下复位。");
+       }else{
+          bool ok=await Task.Run(()=>ExecuteFlash(data,script,run));
+          if(!ok)throw new IOException("未确认完整写入与校验。请保持驱动断电，检查日志、下载器配对与 SWD 接线。");
+          Fw("done",run?"校验通过，已发送复位运行指令。请独立确认程序状态。":"校验通过，主控已暂停。下次复位或上电可运行。");
+       }
+     }catch(Exception ex){Fw("err",ex.Message+" 请保持驱动断电，独立核对主板状态。");}
+     finally{serial.ReceiveOnly=false;flashing=false;}
    }
  }
 }

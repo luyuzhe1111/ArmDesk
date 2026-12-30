@@ -59,10 +59,7 @@ $pageText=$pageText.Replace('请用桌面版 Edge 或 Chrome 直接打开此文�
 $pageText=$pageText.Replace('请在桌面 Chrome 或 Edge 中启用图形加速后重新打开。','请检查显卡驱动及 WebView2 图形加速后重新打开。')
 [IO.File]::WriteAllText("$assets\desktop.html",$pageText,$encoding)
 $opts+="/resource:$assets\desktop.html,ArmDesk.html"
-$opts+=@("$assets\Build.cs","$PSScriptRoot\Program.cs","$PSScriptRoot\MainWindow.cs","$PSScriptRoot\Check.cs","$PSScriptRoot\SerialBridge.cs","$PSScriptRoot\Tools.cs","$PSScriptRoot\Flash.cs")
+$opts+=@("$assets\Build.cs","$PSScriptRoot\Program.cs","$PSScriptRoot\MainWindow.cs","$PSScriptRoot\Check.cs","$PSScriptRoot\SerialBridge.cs","$PSScriptRoot\Tools.cs","$PSScriptRoot\Flash.cs","$PSScriptRoot\SerialIsp.cs")
 & $compiler @opts
 if ($LASTEXITCODE -ne 0) {throw 'Desktop compilation failed'}
 Write-Output "Built $binary from $source ($hash)"
-
-
-

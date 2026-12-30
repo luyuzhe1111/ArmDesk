@@ -139,6 +139,11 @@ namespace ArmDesk
               await Task.Delay(450);
               await Check("HEX verified","return $('fwSHA').textContent==='"+hash+"'&&!$('fwMap').hidden&&$('fwBurn').disabled&&!$('fwSafe').checked");
               await Screenshot("firmware");
+            await Check("ISP selection",@"$('nav11').click();$('fwProbe').value='uart';$('fwProbe').dispatchEvent(new Event('change'));return !$('fwUart').hidden&&$('fwClock').hidden&&$('fwBurn').disabled");
+            await Task.Delay(250);
+            await Screenshot("dual");
+            await Check("No implicit download",@"return !$('fwCom').value&&!$('fwSafe').checked&&!$('fwRun').checked&&$('fwBurn').disabled&&!FwDesk.busy()");
+            await Check("Restore DAP",@"$('fwProbe').value='dap';$('fwProbe').dispatchEvent(new Event('change'));return $('fwUart').hidden&&!$('fwClock').hidden");
             }
             string urlPath=Path.Combine(Program.TestDir,"stream.txt");
             if(File.Exists(urlPath)){
@@ -168,7 +173,7 @@ namespace ArmDesk
             await Check("Raw cancel","$('nativeCancel').click();return true");
             await Task.Delay(320);
             await Check("Raw local roundtrip",@"
-              $('utLoop').click();$('utDraft').value='ArmDesk 2.12';$('utEnd').value='crlf';$('utDraft').dispatchEvent(new Event('input'));$('utSend').click();
+              $('utLoop').click();$('utDraft').value='ArmDesk 2.13';$('utEnd').value='crlf';$('utDraft').dispatchEvent(new Event('input'));$('utSend').click();
               $('utInputHex').click();$('utDraft').value='AA 55 01 03 00 FE';$('utEnd').value='';$('utDraft').dispatchEvent(new Event('input'));$('utSend').click();
               $('utHex').click();return $('connect').disabled&&$('demo').disabled&&$('utTx').textContent==='20'&&$('utRx').textContent==='20'&&$('utRows').children.length===4");
             await Screenshot("terminal");

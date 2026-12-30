@@ -20,6 +20,8 @@ namespace ArmDesk
         private readonly Thread worker;
         private volatile bool stopping;
         private volatile bool opened;
+        public volatile bool ReceiveOnly;
+        public volatile string MonitorName;
         private SerialPort port;
 
         public SerialBridge(Action<string> post)
@@ -67,7 +69,7 @@ namespace ArmDesk
             catch (InvalidOperationException) { stopping = true; } // The window has closed.
         }
 
-        private static List<string> Ports()
+        internal static List<string> Ports()
         {
             List<string> names = new List<string>();
             foreach (string raw in SerialPort.GetPortNames())
@@ -127,9 +129,10 @@ namespace ArmDesk
                     result = String.Join(",", Ports());
                 else if (op == "close" && args.Length == 2)
                     ClosePort();
-                else if (op == "open" && args.Length == 4)
+                else if (op == "open" && (args.Length == 4 || (args.Length == 5 && args[4] == "monitor")))
                 {
                     int baud;
+                    if (ReceiveOnly) { Send(id + "|err|下载中，禁止打开新端口"); return; }
                     if (port != null) { Send(id + "|err|已有打开的串口"); return; }
                     if (!ComName.IsMatch(args[2]) ||
                         !Int32.TryParse(args[3], NumberStyles.None, CultureInfo.InvariantCulture, out baud) ||
@@ -147,10 +150,12 @@ namespace ArmDesk
                     };
                     port.Open();
                     if (stopping) { ClosePort(); return; }
+                    MonitorName = args.Length == 5 ? args[2] : null;
                     opened = true;
                 }
                 else if (op == "write" && args.Length == 3)
                 {
+                    if (ReceiveOnly) { Send(id + "|err|下载中，调试口仅接收"); return; }
                     if (port == null) { Send(id + "|err|串口未打开"); return; }
                     byte[] bytes;
                     try { bytes = Convert.FromBase64String(args[2]); }
@@ -183,6 +188,7 @@ namespace ArmDesk
             SerialPort current = port;
             port = null;
             opened = false;
+            MonitorName = null;
             if (current != null)
             {
                 try { current.Dispose(); }

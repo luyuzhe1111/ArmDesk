@@ -43,7 +43,7 @@
    pending.delete(id);clearTimeout(job.timeout);
    if(op==='ok')job.resolve(data||'');else job.reject(Error(data||'串口操作失败'))
  });
- function makeDevice(name){
+ function makeDevice(name,monitor){
    let waiting=null,ended=false,opened=false,buffered=0;
    const chunks=[];
    const reader={
@@ -66,7 +66,7 @@
        if(device||quitting||!Number.isInteger(baudRate)||baudRate<1||baudRate>4000000)throw Error('请选择有效的串口和速率');
        device=handle;
        try{
-         await command('open|'+name+'|'+baudRate,5000);
+         await command('open|'+name+'|'+baudRate+(monitor?'|monitor':''),5000);
          if(ended||quitting)throw Error('连接已取消');
          opened=true
        }catch(e){await handle.close();throw e}
@@ -132,7 +132,7 @@
        ok.onclick=()=>{if(list.value&&!ok.disabled){chosen=list.value;box.close()}};
        box.onclose=()=>{
          box.remove();
-         if(chosen)resolve(makeDevice(chosen));
+         if(chosen)resolve(makeDevice(chosen,!!options.armDeskRaw));
          else reject(new DOMException('已取消连接','NotFoundError'))
        };
        box.showModal();scan()

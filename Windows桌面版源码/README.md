@@ -12,3 +12,11 @@ SDK 来自 Microsoft.Web.WebView2 1.0.4402.50，构建脚本固定检查 lib 下
 Tools.cs 用只读 COM 获取活动文档的显示网格，并由独立线程读取本地 MJPEG 流。只接受指定的 HTTP 私网 IPv4 /stream，禁止跳转和代理。Flash.cs 负责验证 Intel HEX、查找 OpenOCD 和最终刷写确认。程序不附带 OpenOCD，不通过运动串口发送固件。对设备的写入在 --self-test 模式下禁用。选用当前软件包的 ArmDesk.html 和 Windows 桌面源码一起构建。桌面版的附加功能依赖 WebView2 的私有消息通道。
 
 自测工作目录可选放入 check.hex、fixture.stl 与 stream.txt。分别使用项目原 HEX、示例法兰和本地测试端口。仅在模拟服务器具备先持续推流、第二次连接约 1 秒后断流的行为时传入 stream.txt。对照 Check.cs 的预期条件检查结果。只做基础测试时不放这三个文件即可。
+
+## 2.13 串口助手和双通道下载
+
+原始串口复用现有 System.IO.Ports 桥，打开后由 TerminalDesk 独占、直接按字节读写。自测包括原始端口选择、取消、本机回环与连接释放。测试不打开真实串口。
+
+固件下载使用独立的 SWD 进程或 SerialIsp.cs 的专用下载串口。下载期间 SerialBridge 在本机强制只读，主板协议连接仍然互斥。SerialIsp.cs 对照 AN3155，使用 GET、GET ID、READ MEMORY、EXTENDED ERASE 和 WRITE MEMORY，按 256 字节回读比对，明确勾选才发送 GO。遇到不兼容目标会停止，不尝试解锁或整片擦除。
+
+tests/IspLoopback.cs 可以与 SerialIsp.cs 一起编译成独立的控制台测试程序。测试在内存内模拟设备，不打开硬件。tests/uart.cjs 和 tests/dual-test.cjs 使用 Node.js、playwright-core 和本机 Chrome 模拟串口与原生消息，可从仓库根目录运行。
