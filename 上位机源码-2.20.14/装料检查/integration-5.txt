@@ -1,0 +1,6 @@
+motor M3 from 0.0 to -429.9 at 30 RPM, closed loop 0
+motor M1 from 0.0 to -130.6 at 30 RPM, closed loop 0
+round 1 arrival -130.6 0.0 -429.9
+motor M2 from 0.0 to -300.2 at 30 RPM, closed loop 1
+$725644292,32,START,VJOG,47*1F2F
+$725644292,32,ERR,FAILED,4,2,0*1C58

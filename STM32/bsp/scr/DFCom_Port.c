@@ -24,11 +24,11 @@ static bool StartReceive(void)
     s_rx_wraps = 0U;
     s_rx_consumed = 0U;
     DFCom_RxReset();
-    if (HAL_UART_Receive_DMA(&huart2, (uint8_t *)s_rx_dma, sizeof(s_rx_dma)) != HAL_OK) {
+    if (HAL_UART_Receive_DMA(&huart6, (uint8_t *)s_rx_dma, sizeof(s_rx_dma)) != HAL_OK) {
         return false;
     }
     /* 只需整圈完成中断。尚未填满的部分通过 DMA 剩余计数读取。 */
-    __HAL_DMA_DISABLE_IT(huart2.hdmarx, DMA_IT_HT);
+    __HAL_DMA_DISABLE_IT(huart6.hdmarx, DMA_IT_HT);
     return true;
 }
 
@@ -58,7 +58,7 @@ void DFCom_OnUartError(void)
  */
 static uint32_t ReceiveProduced(void)
 {
-    DMA_HandleTypeDef *dma = huart2.hdmarx;
+    DMA_HandleTypeDef *dma = huart6.hdmarx;
     uint32_t primask = __get_PRIMASK();
     uint32_t wraps;
     uint32_t remaining;
@@ -85,7 +85,7 @@ void DFCom_Poll(void)
     if (s_rx_error) {
         /* HAL 遇到线错误会中止 DMA。丢弃残帧，在主任务重新开启循环接收。 */
         s_rx_error = false;
-        (void)HAL_UART_AbortReceive(&huart2);
+        (void)HAL_UART_AbortReceive(&huart6);
         s_rx_started = false;
     }
     if (!s_rx_started) {
@@ -123,17 +123,17 @@ bool DFCom_Send(const uint8_t *data, uint8_t size)
 {
     uint32_t started_ms;
     if (data == NULL || size == 0U || size > sizeof(s_tx_dma) ||
-        huart2.gState != HAL_UART_STATE_READY) return false;
+        huart6.gState != HAL_UART_STATE_READY) return false;
 
     memcpy(s_tx_dma, data, size);
     s_tx_complete = false;
-    if (HAL_UART_Transmit_DMA(&huart2, s_tx_dma, size) != HAL_OK) return false;
+    if (HAL_UART_Transmit_DMA(&huart6, s_tx_dma, size) != HAL_OK) return false;
 
     /* NORMAL 模式下由 USART 的 TC 回调确认发完。超时时仅中止 TX，RX 继续。 */
     started_ms = DCarTimer_NowMs();
     while (!s_tx_complete) {
         if (DCarTimer_NowMs() - started_ms >= DFCOM_TX_TIMEOUT_MS) {
-            (void)HAL_UART_AbortTransmit(&huart2);
+            (void)HAL_UART_AbortTransmit(&huart6);
             return false;
         }
         osDelay(1U);

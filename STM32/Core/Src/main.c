@@ -96,8 +96,8 @@ int main(void)
   /* 视觉模式仅启动抓取任务用到的外设，DCar 收发需要运行中的调度器。 */
 #if ARM_USE_DCAR_VISION
   MX_DMA_Init();
-  MX_USART6_UART_Init();
-  MX_USART2_UART_Init();
+  MX_USART6_UART_Init();  /* DCar PC6/PC7, 460800 */
+  MX_UART5_Init();        /* ArmDesk on the radar connector, PC12/PD2 */
   MX_TIM2_Init();
 #endif
   MX_USART1_UART_Init();

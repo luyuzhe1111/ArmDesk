@@ -1,0 +1,43 @@
+motor M3 from 0.0 to -429.9 at 30 RPM, closed loop 0
+motor M1 from 0.0 to -130.6 at 30 RPM, closed loop 0
+round 1 arrival -130.6 0.0 -429.9
+motor M2 from 0.0 to -300.2 at 30 RPM, closed loop 1
+motor M2 from -300.2 to -300.0 at 20 RPM, closed loop 0
+servo 1 angle 75.0 at M2 -300.0 M3 -429.9
+servo 1 angle 45.0 at M2 -300.0 M3 -429.9
+motor M2 from -300.0 to -35.0 at 30 RPM, closed loop 0
+motor M2 from -35.0 to 229.8 at 20 RPM, closed loop 0
+servo 4 angle 240.0 at M2 229.8 M3 -429.9
+motor M3 from -429.9 to -730.1 at 30 RPM, closed loop 0
+motor M3 from -730.1 to -729.9 at 20 RPM, closed loop 0
+motor M3 from -729.9 to -798.8 at 30 RPM, closed loop 0
+motor M2 from 229.8 to 49.7 at 30 RPM, closed loop 0
+motor M2 from 49.7 to 49.8 at 20 RPM, closed loop 0
+servo 1 angle 75.0 at M2 49.8 M3 -798.8
+motor M2 from 49.8 to 229.8 at 20 RPM, closed loop 0
+motor M3 from -798.8 to -448.6 at 30 RPM, closed loop 0
+motor M2 from 229.8 to -0.0 at 30 RPM, closed loop 0
+motor M3 from -448.6 to -430.0 at 30 RPM, closed loop 0
+round 2 arrival -130.6 -0.0 -430.0
+motor M2 from -0.0 to -300.2 at 30 RPM, closed loop 1
+motor M2 from -300.2 to -300.0 at 20 RPM, closed loop 0
+servo 1 angle 75.0 at M2 -300.0 M3 -430.0
+servo 1 angle 45.0 at M2 -300.0 M3 -430.0
+motor M2 from -300.0 to -35.0 at 30 RPM, closed loop 0
+motor M2 from -35.0 to 229.8 at 20 RPM, closed loop 0
+servo 4 angle 180.0 at M2 229.8 M3 -430.0
+motor M3 from -430.0 to -730.1 at 30 RPM, closed loop 0
+motor M3 from -730.1 to -729.9 at 20 RPM, closed loop 0
+motor M2 from 229.8 to 229.7 at 20 RPM, closed loop 0
+motor M3 from -729.9 to -778.2 at 30 RPM, closed loop 0
+motor M2 from 229.7 to 130.7 at 30 RPM, closed loop 0
+servo 1 angle 75.0 at M2 130.7 M3 -778.2
+motor M2 from 130.7 to 229.7 at 20 RPM, closed loop 0
+motor M3 from -778.2 to -430.2 at 30 RPM, closed loop 0
+round 3 arrival -130.6 229.7 -430.2
+$138306233,33,START,VJOG,47*5FEE
+$138306233,33,DONE,V,84,76,2,6,176,1468*9092
+$138306233,111,START,VJOG,47*07DD
+$138306233,111,DONE,V,75,82,2,5,154,1501*036B
+$138306233,183,START,VJOG,55*E0D6
+$138306233,183,SKIP,V,1,160,9,3002*DB69

@@ -1,0 +1,8 @@
+id: gc
+name: gc
+version: 1.0.2
+author: ll
+icon: app.png
+desc: 'ArmDesk 2.20.14 C1 C2 CRC16'
+files:
+  - main.py

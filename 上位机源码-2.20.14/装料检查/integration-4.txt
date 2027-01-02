@@ -1,0 +1,13 @@
+motor M3 from 0.0 to -429.9 at 30 RPM, closed loop 0
+motor M1 from 0.0 to -130.6 at 30 RPM, closed loop 0
+round 1 arrival -130.6 0.0 -429.9
+round 2 arrival -130.6 0.0 -429.9
+motor M2 from 0.0 to 229.7 at 20 RPM, closed loop 0
+motor M3 from -429.9 to -430.2 at 20 RPM, closed loop 0
+round 3 arrival -130.6 229.7 -430.2
+$710957034,33,START,VJOG,47*F36B
+$710957034,33,SKIP,V,1,160,9,3002*2779
+$710957034,38,START,VJOG,55*2478
+$710957034,38,SKIP,V,1,160,9,3002*8634
+$710957034,51,START,VJOG,47*7E09
+$710957034,51,SKIP,V,1,160,9,3002*E045

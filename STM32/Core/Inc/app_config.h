@@ -4,13 +4,14 @@
 #include <stdint.h>
 
 /*
- * 雷达开关：
+ * ArmDesk 联调独占 UART5，雷达和雷达地图测试保持关闭。
+ * 以下为原工程的雷达开关说明。
  * 0：底盘例程直接启动，工创主流程按固定地图规划。
  * 1：底盘例程或工创主流程使用 UART5。底盘联调上电固定选 2 区，
  *    原地停至少 3 秒，同时扫描方格并做 A* 规划，成功后才允许发车。
  */
 #ifndef APP_RADAR_ENABLED
-#define APP_RADAR_ENABLED 1
+#define APP_RADAR_ENABLED 0
 #endif
 
 /* 扫码与串口屏联调。1=启动 USART2 接收 ADL625（115200、8N1），
@@ -36,7 +37,7 @@
  * 0=恢复原来的四段固定例程。两种方式都不初始化机械臂和夹爪。
  */
 #ifndef APP_DCAR_MAP_TEST_ENABLED
-#define APP_DCAR_MAP_TEST_ENABLED 1
+#define APP_DCAR_MAP_TEST_ENABLED 0
 #endif
 
 #if APP_DCAR_DEMO_ENABLED && APP_DCAR_MAP_TEST_ENABLED && !APP_RADAR_ENABLED
@@ -67,18 +68,19 @@
 #define ARM_CAMERA_CLOSED_LOOP_ENABLED 1U
 #endif
 #define ARM_CAMERA_TARGET_COLOR       0U  /* 0=首次锁定的颜色，1~6=固定颜色 */
-#define ARM_CAMERA_TOLERANCE_PX       4U
+#define ARM_CAMERA_TOLERANCE_PX       6U  /* 160×160 画面中的圆形半径，RAM 可调 1~12 px */
 #define ARM_CAMERA_FRAME_TIMEOUT_MS 300U  /* 超时硬停车，禁止下降 */
-#define ARM_CAMERA_LOCK_TIMEOUT_MS 8000U
+#define ARM_CAMERA_LOCK_TIMEOUT_MS 3000U  /* 每轮对准上限，含等待新帧和滤波 */
 #define ARM_CAMERA_STABLE_FRAMES      5U
-#define ARM_CAMERA_PREDICT_MS        80U  /* 限速预测，不能用预测位置确认到位 */
+#define ARM_CAMERA_SLOW_MS           75U  /* 未及时收到下一帧时逐步降低预测指令 */
+#define ARM_CAMERA_PREDICT_MS       110U  /* 限速预测，不能用预测位置确认到位 */
 #define ARM_CAMERA_MAX_GAP_MS       130U  /* 允许约 10 fps，超出则重新累积 */
 #define ARM_CAMERA_MAX_TRAVEL_M    0.08f  /* 微调累计指令距离与里程计位移上限 */
 #define ARM_CAMERA_MAX_SPEED_MPS   0.04f
 #define ARM_CAMERA_ACCEL_MPS2      0.18f
-#define ARM_CAMERA_KP              1.30f  /* 位置误差 m → m/s */
-#define ARM_CAMERA_KD              0.12f  /* 速度估计 m/s → m/s */
-#define ARM_CAMERA_SMOOTH_S        0.06f
+#define ARM_CAMERA_KP              2.30f  /* 位置误差 m → m/s */
+#define ARM_CAMERA_KD              0.15f  /* 速度估计 m/s → m/s */
+#define ARM_CAMERA_SMOOTH_S        0.05f
 #define ARM_CAMERA_ODOM_TIMEOUT_MS  150U
 #define ARM_CAMERA_CONTROL_MS        10U
 #define ARM_CAMERA_SETTLE_MS        150U

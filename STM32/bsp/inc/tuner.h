@@ -2,7 +2,7 @@
 #define GX_TUNER_H
 #include <stdbool.h>
 #include <stdint.h>
-/* USART6 PC6 TX, PC7 RX. Match the radio's TTL rate. */
+/* UART5 PC12 TX, PD2 RX (radar connector). Match the radio's TTL rate. */
 #define TUNER_BAUD 115200U
 #define TUNER_DEAD_MS 600U
 
@@ -22,6 +22,7 @@ void Tune_CancelPWM(void);
 bool Tune_Axis(uint8_t id,char op,int32_t pulse,uint16_t rpm,uint8_t acc);
 bool Tune_Servo(uint8_t id,int32_t angle10,uint16_t ms);
 bool Tune_Calibrated(void);
+bool Tune_VerifyLower(uint8_t id,int64_t count);
 bool Tune_ZeroSpeed(void);
 bool Tune_CheckBase(void);
 bool Tune_Drive(int32_t dir,int32_t speed,int32_t ms);

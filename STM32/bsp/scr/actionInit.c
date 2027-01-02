@@ -677,6 +677,13 @@ bool Tune_Axis(uint8_t id, char op, int32_t pulse, uint16_t rpm, uint8_t acc)
     target = pos + ((int64_t)pulse * 65536 + (pulse < 0 ? -1600 : 1600)) / 3200;
     g_arm_boot_test.last_count = pos;
     g_arm_boot_test.target_count = target;
+#if ARM_USE_DCAR_VISION
+    /* VJOG 仅用于本轮在物料区确认后的第一次下降，普通 JOG 的协议保持不变。 */
+    if (op == 'V' && (pulse >= 0 || !Tune_VerifyLower(id, pos))) {
+        if (g_visual.result == VISUAL_CAMERA_LOST) return false; /* 再确认停稳后跳过 */
+        return FailStep(id, 0U, ARM_VISION_FAILED);
+    }
+#endif
     BeginStep(14U);
     if (Emm_V5_Pos_Control(id, pulse < 0, rpm, acc, pulse < 0 ? -pulse : pulse, false, false) != HAL_OK)
         return FailStep(id, 0U, ARM_MOTOR_TX);

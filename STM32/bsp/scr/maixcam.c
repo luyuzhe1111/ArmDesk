@@ -57,7 +57,7 @@ void Maixcam_setmode(uint8_t mode)
 #define CAMERA_DMA_SIZE 128U
 static uint8_t dma_bytes[CAMERA_DMA_SIZE];
 static uint16_t dma_read;
-static volatile uint8_t restart_rx;
+static volatile uint8_t restart_rx, dma_ready;
 static volatile MaixFrame latest;
 volatile MaixRxStats g_maix_rx;
 static uint8_t packet[MAIX_CAMERA_FRAME_BYTES], used, last_seq, seq_valid;
@@ -102,7 +102,7 @@ static uint8_t PublishPacket(uint32_t now)
         w = Be16(packet + 10);
         h = Be16(packet + 12);
         if (w < 16U || w > 4096U || h < 16U || h > 4096U) return 0U;
-        if (x == 0xFFFFU && y == 0xFFFFU && color == 0U) detected = 0U;
+        if (x == 0xFFFFU && y == 0xFFFFU && color == 0U && packet[7] == 0U) detected = 0U;
         else if (x >= w || y >= h || (cmd == 0xC1U && (color == 0U || color > 6U)))
             return 0U;
 
@@ -151,6 +151,7 @@ void Maixcam_Feed(uint8_t byte)
 {
     uint32_t now = HAL_GetTick();
     if (used && now - last_byte_ms > 40U) {
+        ++g_maix_rx.bad_frame;
         used = 0U;
         ++latest.breaks;
     }
@@ -186,8 +187,14 @@ void USART1_IRQHandler_uaer(void)
     Maixcam_Feed(RXbuf1);
 }
 
+uint8_t Maixcam_Ready(void)
+{
+    return dma_ready && !restart_rx;
+}
+
 uint8_t Maixcam_StartDma(void)
 {
+    dma_ready = 0U;
     dma_read = 0U;
     used = 0U;
     restart_rx = 0U;
@@ -195,7 +202,8 @@ uint8_t Maixcam_StartDma(void)
         restart_rx = 1U;
         return 0U;
     }
-    return 1U;
+    dma_ready = 1U;
+    return Maixcam_Ready();
 }
 
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t size)
@@ -216,6 +224,8 @@ void Maixcam_OnError(void)
     ++g_maix_rx.uart_errors;
     ++latest.breaks;
     latest.detected = 0U;
+    latest.checked = 0U;
+    dma_ready = 0U;
     restart_rx = 1U;
 }
 

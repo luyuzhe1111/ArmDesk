@@ -1,4 +1,4 @@
-/* ArmDesk v1. USART6 DMA belongs to the radio. Only this task sends motion. */
+/* ArmDesk v1. UART5 DMA belongs to the radio. Only this task sends motion. */
 #include "tuner.h"
 #include "arm_motion.h"
 #include "actionInit.h"
@@ -36,10 +36,27 @@ static unsigned rd,wr,out,used,ver,session,seq,last_hb,last_report,tx_start,rx_t
 static uint8_t armed,busy,cancel,beat,active,cam_ready,car_ready,repeat_stop;
 static uint32_t jobseq;
 static char job;
-static int32_t args[4];
+static int32_t args[6]; /* VJOG: M2, negative pulse, rpm, acc, version, M2 start (0.1 deg) */
+static uint8_t lower_once, pose_timed;
+static uint32_t pose_at; /* STM32 tick when the last approach JOG physically settled */
 
 static int rounded(float a) { return (int)(a+(a<0?-0.5f:0.5f)); }
 static int deg10(int64_t a) {return (int)(a*3600/65536);}
+
+/* One-shot permission owned by execute(), never kept between radio commands. */
+bool Tune_VerifyLower(uint8_t id,int64_t count)
+{
+    int32_t diff=deg10(count)-args[5];
+    if(!lower_once || id!=2U || !busy || !armed || !active || cancel || bad ||
+       (unsigned)args[4]!=ver || !g_arm_boot_test.camera_locked ||
+       !BETWEEN(diff,-5,5) || !Tune_Service()){
+        lower_once=0;
+        g_visual.result=VISUAL_POSITION_NOT_READY;
+        return false;
+    }
+    lower_once=0;
+    return VisualPosition_Recheck();
+}
 
 /* GET/SET field order is shared with the single-file host. Angles use tenths. */
 static void capture(void)
@@ -107,7 +124,7 @@ static void pump_tx(void)
     }
     if(out==wr)return;
     sending=1; tx_start=HAL_GetTick();
-    if(HAL_UART_Transmit_DMA(&huart6,(uint8_t*)tx[out],(uint16_t)strlen(tx[out]))!=HAL_OK){
+    if(HAL_UART_Transmit_DMA(&huart5,(uint8_t*)tx[out],(uint16_t)strlen(tx[out]))!=HAL_OK){
         sending=0; bad=1; return;
     }
     out=(out+1U)%QUEUE;
@@ -148,7 +165,8 @@ static void report(void)
     send(0,"T,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d,%u,%u,%u,%u,%u,%u,%d,%d,%d,%d,%u,%d,%u,%u,%u,%d,%d,%u",
        armed,busy,(unsigned)g_arm_boot_test.step,g_arm_boot_test.placed_count,g_arm_boot_test.returning,
        g_arm_boot_test.fault_reason,g_arm_boot_test.fault_axis,g_visual.result,g_visual.consecutive,
-       x,y,f.color,(unsigned)(f.count?now-f.received_ms:99999),f.seq,(unsigned)g_maix_rx.missing,
+       x,y,f.color,(unsigned)(f.count&&f.checked&&f.command==0xC1&&
+       f.width==160&&f.height==160?now-f.received_ms:99999),f.seq,(unsigned)g_maix_rx.missing,
        (unsigned)(g_maix_rx.bad_frame+g_maix_rx.uart_errors),
        (unsigned)(g_odom.frame_count&&DCarTimer_NowMs()-g_odom.local_tick_ms<150U),
        rounded(g_odom.b_vel_x_mps*1000),rounded(g_odom.b_vel_y_mps*1000),
@@ -161,7 +179,7 @@ static void report(void)
 static void stop(void)
 {
     bool a,b;
-    armed=0; cancel=1; job=0;
+    armed=0; cancel=1; job=0; lower_once=0; pose_timed=0;
     Tune_CancelPWM();
     a=Emm_V5_Stop_Now(0,false)==HAL_OK;
     b=Tune_ZeroSpeed();
@@ -216,8 +234,8 @@ static void command(char *s)
     if(EQ("HELLO")&&n==1&&a[0]==1){
         if(busy||job||armed)stop();
         if(busy||repeat_stop)return;
-        active=1; beat=0; armed=0; session=nonce; seq=id; last_hb=HAL_GetTick();
-        send(id,"HELLO,1,%u", (unsigned)TUNER_BAUD);
+        active=1; beat=0; armed=0; pose_timed=0; session=nonce; seq=id; last_hb=HAL_GetTick();
+        send(id,"HELLO,1,%u,VC1", (unsigned)TUNER_BAUD);
         return;
     }
     if(!active||(unsigned)nonce!=session)return;
@@ -245,6 +263,17 @@ static void command(char *s)
             if(!car_ready){send(id,"ERR,DCAR");return;}
             job='D';
         }
+        else if(EQ("VJOG")&&n==6&&a[0]==2&&BETWEEN(a[1],-3840,-1)&&
+                BETWEEN(a[2],1,40)&&BETWEEN(a[3],0,255)&&BETWEEN(a[5],-236000000,236000000)){
+            if((unsigned)a[4]!=ver){send(id,"ERR,VERSION");return;}
+            if(!pose_timed){send(id,"ERR,POSE");return;}
+            g_arm_vision.mode=1U;
+            if(!Tune_Calibrated() || g_arm_vision.target_x!=80U || g_arm_vision.target_y!=80U){
+                send(id,"ERR,CAL");return;
+            }
+            if(!cam_ready||!Maixcam_Ready()||!car_ready){send(id,"ERR,DCAR");return;}
+            job='V';
+        }
         else if(EQ("RUN")&&n==2&&(a[0]==0||a[0]==1||a[0]==3)){
             if((unsigned)a[1]!=ver){send(id,"ERR,VERSION");return;}
             g_arm_vision.mode=a[0]?2:1;
@@ -254,15 +283,16 @@ static void command(char *s)
         }else {send(id,"ERR,RANGE");return;}
     }
     cancel=0; jobseq=id; memset(args,0,sizeof(args)); memcpy(args,a,n*sizeof(a[0]));
-    send(id,"START,%s",op);
+    if(job=='V')send(id,"START,VJOG,%u",(unsigned)(HAL_GetTick()-pose_at));
+    else send(id,"START,%s",op);
 }
 
 static void receive(void)
 {
     rd=0;used=0;bad=0;
-    __HAL_UART_CLEAR_OREFLAG(&huart6);
-    if(HAL_UART_Receive_DMA(&huart6,(uint8_t*)wire,RX_BYTES)!=HAL_OK)bad=1;
-    else __HAL_DMA_DISABLE_IT(huart6.hdmarx,DMA_IT_HT);
+    __HAL_UART_CLEAR_OREFLAG(&huart5);
+    if(HAL_UART_Receive_DMA(&huart5,(uint8_t*)wire,RX_BYTES)!=HAL_OK)bad=1;
+    else __HAL_DMA_DISABLE_IT(huart5.hdmarx,DMA_IT_HT);
 }
 bool Tune_Service(void)
 {
@@ -271,13 +301,13 @@ bool Tune_Service(void)
         if(busy||armed||job)stop();
         active=0;beat=0;
         if(bad){
-            HAL_UART_Abort(&huart6);
+            HAL_UART_Abort(&huart5);
             sending=0;out=wr=0;receive();
         }
         return false;
     }
     pump_tx();
-    end=(RX_BYTES-__HAL_DMA_GET_COUNTER(huart6.hdmarx))%RX_BYTES;
+    end=(RX_BYTES-__HAL_DMA_GET_COUNTER(huart5.hdmarx))%RX_BYTES;
     if(used&&now-rx_time>150U)used=0;
     while(rd!=end){
         uint8_t b=wire[rd];rd=(rd+1U)%RX_BYTES;
@@ -307,7 +337,8 @@ bool Tune_Wait(uint32_t ms)
 
 static void execute(void)
 {
-    bool ok=false;
+    bool ok=false,skip=false;
+    uint32_t still_ms=0U, samples=0U;
     char k=job;
     job=0; busy=1; tune_axis=0;
     g_arm_boot_test.fault_reason=ARM_OK;
@@ -320,6 +351,39 @@ static void execute(void)
     }else if(k=='D'){
         g_arm_boot_test.step=16;
         ok=Tune_Drive(args[0],args[1],args[2]);
+    }else if(k=='V'){
+        /* POS polling and radio round trips after arrival count towards the same 3 s. */
+        uint32_t elapsed=HAL_GetTick()-pose_at;
+        pose_timed=0;
+        g_arm_boot_test.camera_locked=0U;
+        g_arm_boot_test.step=13U;
+        lower_once=0;
+        if(elapsed>=ARM_CAMERA_LOCK_TIMEOUT_MS){
+            memset((void*)&g_visual,0,sizeof(g_visual));
+            g_visual.result=VISUAL_POSITION_TIMEOUT;
+        }else{
+            (void)VisualPosition_Run(80U,80U,VISUAL_HOLD_HEADING,tune_v.tol,
+                                     ARM_CAMERA_LOCK_TIMEOUT_MS-elapsed);
+            if(g_visual.result==VISUAL_POSITION_OK && HAL_GetTick()-pose_at>=ARM_CAMERA_LOCK_TIMEOUT_MS)
+                g_visual.result=VISUAL_POSITION_TIMEOUT;
+        }
+        g_visual.elapsed_ms=HAL_GetTick()-pose_at;
+        if(g_visual.result==VISUAL_POSITION_OK && Tune_Service()){
+            g_arm_boot_test.camera_locked=1U;
+            lower_once=1;
+            ok=Tune_Axis(2U,'V',args[1],(uint16_t)args[2],(uint8_t)args[3]);
+        }
+        lower_once=0;
+        if(!ok && !cancel && active && !bad && !g_arm_boot_test.fault_reason &&
+           (g_visual.result==VISUAL_POSITION_TIMEOUT || g_visual.result==VISUAL_CAMERA_LOST ||
+            g_visual.result==VISUAL_WRONG_TARGET)){
+            /* No M2 pulse was issued. Never continue after an odometry or actuator fault. */
+            skip=VisualPosition_ConfirmStop(&still_ms,&samples);
+            ok=skip;
+        }
+        g_arm_boot_test.vision_result=(uint8_t)g_visual.result;
+        g_arm_boot_test.vision_ms=g_visual.elapsed_ms;
+        g_arm_boot_test.camera_locked=0U;
     }else if(k=='R'){
         MaixFrame f;
         Maixcam_GetFrame(&f);
@@ -339,9 +403,18 @@ static void execute(void)
         }
     }
     if(cancel||!active)ok=false;
+    if(k!='P'){
+        pose_timed=(uint8_t)(ok && (k=='J'||skip));
+        if(pose_timed)pose_at=HAL_GetTick();
+    }
     if(!ok && k!='P'&&k!='Z')stop();
     if(active){
-        if(ok)send(jobseq,"DONE,%c",k);
+        if(ok && k=='V' && skip)
+            send(jobseq,"SKIP,V,%u,%u,%u,%u",(unsigned)g_visual.result,(unsigned)still_ms,(unsigned)samples,(unsigned)g_visual.elapsed_ms);
+        else if(ok && k=='V')
+            send(jobseq,"DONE,V,%u,%u,%u,%u,%u,%u",(unsigned)g_visual.x,(unsigned)g_visual.y,
+                (unsigned)g_visual.color,(unsigned)g_visual.consecutive,(unsigned)g_visual.settled_ms,(unsigned)g_visual.elapsed_ms);
+        else if(ok)send(jobseq,"DONE,%c",k);
         else send(jobseq,"ERR,FAILED,%u,%u,%u",g_arm_boot_test.fault_reason,g_arm_boot_test.fault_axis,g_visual.result);
     }
     busy=0;tune_axis=0;
@@ -351,10 +424,19 @@ static void execute(void)
 
 void Tune_Task(bool cam_ok,bool car_ok)
 {
+    uint32_t last_sub=HAL_GetTick()-500U;
     cam_ready=cam_ok; car_ready=car_ok;
     receive();
     for(;;){
         Maixcam_Service();DFCom_Poll();
+        cam_ready=Maixcam_Ready();
+        /* Permit a read-only preflight even if DCar starts after the controller. */
+        if(active && car_ready && !repeat_stop && !job && !busy &&
+           HAL_GetTick()-last_sub>=500U && (!g_odom.frame_count ||
+           DCarTimer_NowMs()-g_odom.local_tick_ms>400U)){
+            Cmd_Subscribe_Odom(ODOM_MODE_CONTINUOUS,ODOM_FREQ_50HZ);
+            last_sub=HAL_GetTick();
+        }
         if(repeat_stop)stop();
         if(Tune_Service() && job)execute();
         osDelay(repeat_stop ? 25U : 5U);

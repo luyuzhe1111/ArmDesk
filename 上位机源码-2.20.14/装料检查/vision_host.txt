@@ -1,0 +1,33 @@
+PASS Python->C, partial/DMA wrap, seq wrap, duplicate, reorder, stale, loss, CRC, legacy, UART restart
+mode=0 start=(0,0) fps=30 latency=130 align=374 end=395 err=0.00 V=0.0 A=0.00 result=0 drop=1 $17,5,DONE,V,80,80,2,6,165,374*9D65
+mode=0 start=(10,-12) fps=30 latency=115 align=1003 end=1024 err=5.16 V=29.7 A=0.18 result=0 drop=1 $17,5,DONE,V,83,76,2,6,176,1003*860A
+mode=0 start=(25,-25) fps=30 latency=130 align=1562 end=1583 err=5.00 V=40.0 A=0.18 result=0 drop=1 $17,5,DONE,V,84,76,2,5,154,1562*FFBF
+mode=0 start=(40,30) fps=30 latency=125 align=1892 end=1913 err=5.53 V=40.0 A=0.18 result=0 drop=1 $17,5,DONE,V,84,83,2,5,165,1892*E9E4
+mode=0 start=(55,0) fps=30 latency=135 align=2024 end=2045 err=5.50 V=40.0 A=0.18 result=0 drop=1 $17,5,DONE,V,86,80,2,5,154,2024*56E0
+mode=0 start=(55,-40) fps=30 latency=120 align=2354 end=2375 err=5.40 V=40.0 A=0.18 result=0 drop=1 $17,5,DONE,V,84,77,2,6,165,2354*B4DA
+mode=0 start=(22,-18) fps=20 latency=150 align=1461 end=1482 err=5.46 V=39.9 A=0.18 result=0 drop=1 $17,5,DONE,V,84,77,2,5,209,1461*7C1C
+mode=0 start=(25,20) fps=14 latency=180 align=1754 end=1775 err=5.69 V=40.0 A=0.18 result=0 drop=1 $17,5,DONE,V,85,83,2,5,385,1754*4DB2
+mode=0 start=(15,-10) fps=10 latency=100 align=1410 end=1431 err=5.59 V=32.5 A=0.18 result=0 drop=1 $17,5,DONE,V,85,77,2,5,440,1410*ECA7
+mode=0 start=(45,0) fps=20 latency=160 align=1910 end=1931 err=5.11 V=40.0 A=0.18 result=0 drop=1 $17,5,DONE,V,85,80,2,5,220,1910*A0CC
+mode=0 start=(-26,-33) fps=25 latency=140 align=1725 end=1746 err=5.66 V=40.0 A=0.18 result=0 drop=1 $17,5,DONE,V,76,76,2,5,176,1725*E621
+mode=1 start=(0,0) fps=30 latency=130 align=3002 end=3184 err=0.00 V=0.0 A=0.00 result=1 drop=0 $17,5,SKIP,V,1,160,9,3002*C1BB
+mode=2 start=(25,-10) fps=30 latency=100 align=771 end=943 err=15.06 V=39.1 A=0.18 result=4 drop=0 $17,5,SKIP,V,4,160,9,771*3812
+mode=3 start=(0,0) fps=30 latency=120 align=494 end=661 err=0.00 V=0.0 A=0.00 result=4 drop=0 $17,5,SKIP,V,4,160,9,494*12E8
+mode=4 start=(25,25) fps=30 latency=100 align=441 end=683 err=31.66 V=34.3 A=0.18 result=9 drop=0 $17,5,SKIP,V,9,160,9,441*1F91
+mode=5 start=(30,30) fps=30 latency=115 align=496 end=498 err=38.09 V=37.9 A=0.18 result=5 drop=0 $17,5,ERR,FAILED,0,0,5*5949
+mode=6 start=(20,20) fps=30 latency=115 align=386 end=388 err=27.06 V=25.7 A=0.18 result=10 drop=0 $17,5,ERR,FAILED,0,0,10*784B
+mode=7 start=(25,20) fps=30 latency=115 align=397 end=399 err=30.57 V=27.7 A=0.18 result=3 drop=0 $17,5,ERR,FAILED,0,0,3*398F
+mode=9 start=(30,-20) fps=30 latency=120 align=727 end=729 err=22.73 V=40.0 A=0.18 result=3 drop=0 $17,5,START,VJOG,120*220B
+mode=8 start=(20,30) fps=30 latency=120 align=241 end=243 err=36.06 V=2.0 A=0.18 result=7 drop=0 $17,5,ERR,FAILED,0,0,7*790B
+mode=10 start=(10,10) fps=30 latency=100 align=3002 end=3661 err=14.14 V=0.0 A=0.00 result=10 drop=0 $17,5,ERR,FAILED,0,0,10*784B
+mode=12 start=(20,-14) fps=30 latency=120 align=1265 end=1286 err=5.58 V=38.6 A=0.18 result=0 drop=1 $17,5,DONE,V,85,77,2,6,176,1265*3B27
+mode=13 start=(0,0) fps=30 latency=140 align=514 end=681 err=0.00 V=0.0 A=0.00 result=4 drop=0 $17,5,SKIP,V,4,160,9,514*AC71
+mode=14 start=(0,0) fps=30 latency=140 align=405 end=762 err=0.00 V=0.0 A=0.00 result=4 drop=0 $17,5,SKIP,V,4,160,9,405*B851
+mode=15 start=(24,0) fps=30 latency=120 align=604 end=606 err=15.54 V=39.7 A=0.18 result=6 drop=0 $17,5,ERR,FAILED,0,0,6*692A
+mode=16 start=(5,5) fps=30 latency=130 align=3002 end=3224 err=36.90 V=16.3 A=0.18 result=1 drop=0 $17,5,SKIP,V,1,160,9,3002*C1BB
+mode=17 start=(0,0) fps=30 latency=125 align=374 end=397 err=0.00 V=0.0 A=0.00 result=3 drop=0 $17,5,ERR,FAILED,9,2,3*FF93
+mode=18 start=(22,-8) fps=30 latency=125 align=736 end=903 err=14.94 V=36.9 A=0.18 result=4 drop=0 $17,5,SKIP,V,4,160,9,736*8431
+mode=19 start=(0,0) fps=30 latency=125 align=3002 end=3184 err=0.00 V=0.0 A=0.00 result=1 drop=0 $17,5,SKIP,V,1,160,9,3002*C1BB
+mode=0 start=(0,0) fps=30 latency=3100 align=3100 end=3282 err=0.00 V=0.0 A=0.00 result=1 drop=0 $17,5,SKIP,V,1,160,9,3100*D6C9
+mode=0 start=(0,0) fps=30 latency=2780 align=3002 end=3184 err=0.00 V=0.0 A=0.00 result=1 drop=0 $17,5,SKIP,V,1,160,9,3002*C1BB
+PASS actual C: frames, controller, VJOG, M2 checks, stopped SKIP, timeout and fault stops

@@ -1,0 +1,80 @@
+﻿START 2.20.14
+WebView2 159.0.4402.78
+["ArmDesk 2.20.14 · 机械臂联调 · PC12 / PD2",1440,900,17,"object","object",""]
+Offline true
+Power pose true
+About true
+Vehicle preview true
+Vehicle restore true
+WebGL true
+XYZ preview true
+XYZ boundary true
+XYZ outside true
+XYZ restore true
+XYZ apply true
+Choose true
+List only true
+Cancel true
+Demo true
+Simulated link true
+Link panel true
+3 axes true
+Control locked true
+2x stepper, absolute gripper true
+Joint panel locked true
+Task 2.20 controls true
+Lift range and home true
+Task point editor true
+Vision one template true
+Base controls locked true
+Live map locked true
+Live map car and editor true
+Lock guard and floating log true
+Single edit true
+RAM echo true
+Exit demo true
+Route true
+Export true
+[1036.609375,757.5,"\u003Cbutton id=\"avCsv\">\u003Csvg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"cur"]
+[true,null,"visible",["ArmDesk-绕行对比-1798731723651.csv",true,true]]
+Download ArmDesk-绕行对比-1798731723651.csv
+Workspace open true
+Workspace export true
+Download ArmDesk-工作区-1798731724915.json
+Workspace JSON true
+Workspace close true
+Workspace preview true
+Workspace diff true
+Workspace confirm true
+Workspace undo true
+CAD panel true
+CAD import true
+CAD size true
+CAD binary true
+CAD binary size true
+CAD retained true
+Camera true
+Mini true
+Camera stop true
+HEX panel true
+Tool "已找到 · openocd.exe"
+HEX input true
+HEX verified true
+ISP selection true
+No implicit download true
+Restore DAP true
+Self-test deny flash true
+Flash guard true
+Raw port chooser true
+Raw cancel true
+Raw local roundtrip true
+Raw close true
+SW travel true
+SW replay true
+SW compare true
+SW planner true
+SW dock true
+SW height true
+No device true
+PASS desktop self-test
+SHUTDOWN OK

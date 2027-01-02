@@ -28,3 +28,14 @@ ArmDesk-MaixCAM-*.png
 !/预览-串口助手.png
 /dist/
 !/预览-双通道.png
+/上位机源码-2.20.14/Windows桌面版源码/dist/
+/上位机源码-2.20.14/shots/
+/STM32/MDK-ARM/*.lst
+!/预览-关节联动.png
+!/预览-整组检查.png
+!/预览-整组衔接.png
+!/预览-末端定位.png
+!/预览-直线检查.png
+!/预览-直线越界.png
+!/预览-示教点.png
+!/预览-转台长转角.png

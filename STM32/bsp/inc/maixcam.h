@@ -29,6 +29,7 @@ typedef struct {
 extern volatile MaixRxStats g_maix_rx;
 void Maixcam_GetFrame(MaixFrame *out);
 uint8_t Maixcam_StartDma(void);
+uint8_t Maixcam_Ready(void);
 void Maixcam_OnError(void);
 void Maixcam_Service(void);
 void Maixcam_Feed(uint8_t byte);

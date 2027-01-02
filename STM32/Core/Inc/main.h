@@ -65,10 +65,14 @@ void Error_Handler(void);
 #define ARM_RX_GPIO_Port GPIOD
 #define START_KEY2_Pin GPIO_PIN_13
 #define START_KEY2_GPIO_Port GPIOD
-#define RADIO_TX_Pin GPIO_PIN_6
+#define RADIO_TX_Pin GPIO_PIN_12
 #define RADIO_TX_GPIO_Port GPIOC
-#define RADIO_RX_Pin GPIO_PIN_7
-#define RADIO_RX_GPIO_Port GPIOC
+#define RADIO_RX_Pin GPIO_PIN_2
+#define RADIO_RX_GPIO_Port GPIOD
+#define DCAR_TX_Pin GPIO_PIN_6
+#define DCAR_TX_GPIO_Port GPIOC
+#define DCAR_RX_Pin GPIO_PIN_7
+#define DCAR_RX_GPIO_Port GPIOC
 #define GRIPPER_PWM_Pin GPIO_PIN_9
 #define GRIPPER_PWM_GPIO_Port GPIOC
 #define HTS_DATA_Pin GPIO_PIN_10

@@ -1,0 +1,56 @@
+motor M3 from 0.0 to -429.9 at 30 RPM, closed loop 0
+motor M1 from 0.0 to -130.6 at 30 RPM, closed loop 0
+round 1 arrival -130.6 0.0 -429.9
+motor M2 from 0.0 to -300.2 at 30 RPM, closed loop 1
+motor M2 from -300.2 to -300.0 at 20 RPM, closed loop 0
+servo 1 angle 75.0 at M2 -300.0 M3 -429.9
+servo 1 angle 45.0 at M2 -300.0 M3 -429.9
+motor M2 from -300.0 to -35.0 at 30 RPM, closed loop 0
+motor M2 from -35.0 to 229.8 at 20 RPM, closed loop 0
+servo 4 angle 240.0 at M2 229.8 M3 -429.9
+motor M3 from -429.9 to -730.1 at 30 RPM, closed loop 0
+motor M3 from -730.1 to -729.9 at 20 RPM, closed loop 0
+motor M3 from -729.9 to -798.8 at 30 RPM, closed loop 0
+motor M2 from 229.8 to 49.7 at 30 RPM, closed loop 0
+motor M2 from 49.7 to 49.8 at 20 RPM, closed loop 0
+servo 1 angle 75.0 at M2 49.8 M3 -798.8
+motor M2 from 49.8 to 229.8 at 20 RPM, closed loop 0
+motor M3 from -798.8 to -448.6 at 30 RPM, closed loop 0
+motor M2 from 229.8 to -0.0 at 30 RPM, closed loop 0
+motor M3 from -448.6 to -430.0 at 30 RPM, closed loop 0
+round 2 arrival -130.6 -0.0 -430.0
+motor M2 from -0.0 to -300.2 at 30 RPM, closed loop 1
+motor M2 from -300.2 to -300.0 at 20 RPM, closed loop 0
+servo 1 angle 75.0 at M2 -300.0 M3 -430.0
+servo 1 angle 45.0 at M2 -300.0 M3 -430.0
+motor M2 from -300.0 to -35.0 at 30 RPM, closed loop 0
+motor M2 from -35.0 to 229.8 at 20 RPM, closed loop 0
+servo 4 angle 180.0 at M2 229.8 M3 -430.0
+motor M3 from -430.0 to -730.1 at 30 RPM, closed loop 0
+motor M3 from -730.1 to -729.9 at 20 RPM, closed loop 0
+motor M2 from 229.8 to 229.7 at 20 RPM, closed loop 0
+motor M3 from -729.9 to -778.2 at 30 RPM, closed loop 0
+motor M2 from 229.7 to 130.7 at 30 RPM, closed loop 0
+servo 1 angle 75.0 at M2 130.7 M3 -778.2
+motor M2 from 130.7 to 229.7 at 20 RPM, closed loop 0
+motor M3 from -778.2 to -430.2 at 30 RPM, closed loop 0
+round 3 arrival -130.6 229.7 -430.2
+motor M2 from 229.7 to -35.1 at 30 RPM, closed loop 1
+motor M2 from -35.1 to -300.0 at 30 RPM, closed loop 0
+motor M3 from -430.2 to -430.3 at 20 RPM, closed loop 0
+servo 1 angle 75.0 at M2 -300.0 M3 -430.3
+servo 1 angle 45.0 at M2 -300.0 M3 -430.3
+motor M2 from -300.0 to -35.6 at 30 RPM, closed loop 0
+motor M2 from -35.6 to 228.9 at 20 RPM, closed loop 0
+servo 4 angle 120.0 at M2 228.9 M3 -430.3
+motor M1 from -130.6 to -182.9 at 30 RPM, closed loop 0
+motor M3 from -430.3 to -761.7 at 30 RPM, closed loop 0
+motor M1 from -182.9 to -182.8 at 20 RPM, closed loop 0
+motor M2 from 228.9 to 50.1 at 30 RPM, closed loop 0
+servo 1 angle 75.0 at M2 50.1 M3 -761.7
+$662108522,32,START,VJOG,47*7E0D
+$662108522,32,DONE,V,84,76,2,6,176,1468*E2B8
+$662108522,110,START,VJOG,55*C535
+$662108522,110,DONE,V,75,82,2,5,154,1509*C744
+$662108522,180,START,VJOG,55*7C94
+$662108522,180,DONE,V,84,77,2,6,165,981*4FD9

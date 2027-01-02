@@ -1,0 +1,10 @@
+仅离线运行，使用 Python 3、GCC、Chrome 和 Node.js 的 playwright-core。工作目录为本文件所在目录。ARM_SHOTS 应指向独立输出目录。
+$env:ARM_SHOTS = (New-Item -Force -ItemType Directory -Path ./shots).FullName
+$page = (Resolve-Path ./ArmDesk.html).Path
+python ./tests/vision_host.py
+python ./tests/sweep.py
+python ./tests/wire_sim.py $env:ARM_SHOTS
+node ./tests/wire_sim.cjs $page
+node ./tests/vision214.cjs $page
+node ./tests/demo214.cjs $page
+其他历史测试需要按各自文件的参数运行。请勿将越界测试夹具导入实车。

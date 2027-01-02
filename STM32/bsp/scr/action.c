@@ -159,7 +159,7 @@ bool StorageStack_RunSecond(void)
     return StorageStack_RunLayer(1U);
 }
 
-/* 首次抓取的视觉外环，唯一的 DCar 发送者是当前 FreeRTOS 主任务。 */
+/* 物料对准的视觉外环，示教任务每次下探前重新获取目标。唯一的 DCar 发送者是当前 FreeRTOS 主任务。 */
 volatile VisualDebug g_visual;
 
 #if ARM_USE_DCAR_VISION
@@ -229,6 +229,12 @@ static void LimitVector(float *x, float *y, float limit)
     }
 }
 
+/* 像素距离与上位机准星半径一致。对角线不能用方形窗口放行。 */
+static bool InCircle(float dx, float dy, uint8_t radius)
+{
+    return dx * dx + dy * dy <= (float)radius * radius;
+}
+
 static void VisualPD(VisionLoop *s, uint16_t tx, uint16_t ty, uint8_t tol,
                      uint32_t age, float dt)
 {
@@ -240,13 +246,19 @@ static void VisualPD(VisionLoop *s, uint16_t tx, uint16_t ty, uint8_t tol,
     float dy = s->y.p + predict * s->y.v - ty;
     float vx = 0.0f, vy = 0.0f, ax, ay;
     float alpha = dt / (dt + tune_v.smooth);
-    if (age < ARM_CAMERA_PREDICT_MS && (fabsf(dx) > tol || fabsf(dy) > tol)) {
+    if (age < ARM_CAMERA_PREDICT_MS && !InCircle(dx, dy, tol)) {
         float ux = tune_v.kp * dx + tune_v.kd * s->x.v;
         float uy = tune_v.kp * dy + tune_v.kd * s->y.v;
         /* 车体系 vx 向前，vy 向左。像素正方向由实测矩阵决定。 */
         vx = factor * (c->right_dx * uy - c->right_dy * ux);
         vy = factor * (c->front_dx * uy - c->front_dy * ux);
         LimitVector(&vx, &vy, tune_v.speed);
+        if (age > ARM_CAMERA_SLOW_MS) {
+            float scale = (float)(ARM_CAMERA_PREDICT_MS - age) /
+                          (ARM_CAMERA_PREDICT_MS - ARM_CAMERA_SLOW_MS);
+            vx *= scale;
+            vy *= scale;
+        }
     }
     ax = alpha * (vx - s->vx);
     ay = alpha * (vy - s->vy);
@@ -254,8 +266,10 @@ static void VisualPD(VisionLoop *s, uint16_t tx, uint16_t ty, uint8_t tol,
     s->vx += ax;
     s->vy += ay;
     /* 丢帧、目标丢失和紧急停车优先于平滑。 */
-    if (age >= ARM_CAMERA_PREDICT_MS) {
-        LimitVector(&s->vx, &s->vy, 0.25f * tune_v.speed);
+    /* 进入圆内或预测时限已到，按设定加速度停车。超时/故障由上层强制停车。 */
+    if (age >= ARM_CAMERA_PREDICT_MS || (vx == 0.0f && vy == 0.0f)) {
+        float brake = hypotf(s->vx - ax, s->vy - ay) - tune_v.accel * dt;
+        LimitVector(&s->vx, &s->vy, brake > 0.0f ? brake : 0.0f);
     }
     if (fabsf(s->vx) < 0.0002f && fabsf(s->vy) < 0.0002f)
         s->vx = s->vy = 0.0f;
@@ -264,6 +278,7 @@ static void VisualPD(VisionLoop *s, uint16_t tx, uint16_t ty, uint8_t tol,
 static void ObserveFrame(const MaixFrame *f, uint16_t tx, uint16_t ty)
 {
     g_visual.frame = f->count;
+    g_visual.breaks = f->breaks;
     g_visual.seq = f->seq;
     g_visual.checked = f->checked;
     g_visual.detected = f->detected;
@@ -301,9 +316,16 @@ static bool VisualStop(void)
     return first && second;
 }
 
+static bool OdomFinite(void)
+{
+    return isfinite(g_odom.n_pos_x_m) && isfinite(g_odom.n_pos_y_m) &&
+           isfinite(g_odom.yaw_rad) && isfinite(g_odom.b_vel_x_mps) &&
+           isfinite(g_odom.b_vel_y_mps) && isfinite(g_odom.gyro_z_rps);
+}
+
 static bool ChassisStopped(void)
 {
-    return hypotf(g_odom.b_vel_x_mps, g_odom.b_vel_y_mps) <= VISION_STOP_MPS &&
+    return OdomFinite() && hypotf(g_odom.b_vel_x_mps, g_odom.b_vel_y_mps) <= VISION_STOP_MPS &&
            fabsf(g_odom.gyro_z_rps) <= VISION_STOP_RPS;
 }
 
@@ -348,8 +370,8 @@ static bool UsableMaterial(const MaixFrame *f, uint8_t color)
 /* 成功必须同时满足连续实测帧、滤波位置、零速指令和多帧实际静止。 */
 static bool InWindow(const VisionLoop *s, uint16_t tx, uint16_t ty, uint8_t tol)
 {
-    return fabsf((float)g_visual.error_x) <= tol && fabsf((float)g_visual.error_y) <= tol &&
-           fabsf(s->x.p - tx) <= tol && fabsf(s->y.p - ty) <= tol;
+    return InCircle((float)g_visual.error_x, (float)g_visual.error_y, tol) &&
+           InCircle(s->x.p - tx, s->y.p - ty, tol);
 }
 
 static VisualPosition_Result_t AlignMaterial(uint16_t tx, uint16_t ty, float yaw_deg,
@@ -357,7 +379,7 @@ static VisualPosition_Result_t AlignMaterial(uint16_t tx, uint16_t ty, float yaw
 {
     VisionLoop s = {0};
     MaixFrame f;
-    uint32_t started = HAL_GetTick(), last_tick, now;
+    uint32_t started = HAL_GetTick(), last_tick, now, last_stream;
     uint8_t good = 0U;
     if (!VisualStop()) return VISUAL_TX_FAILED;
     if (!CalibrationOK()) return VISUAL_BAD_CALIBRATION;
@@ -365,7 +387,8 @@ static VisualPosition_Result_t AlignMaterial(uint16_t tx, uint16_t ty, float yaw
         tune_v.color > 6U || !isfinite(yaw_deg) ||
         (yaw_deg != VISUAL_HOLD_HEADING && fabsf(yaw_deg) > 180.0f))
         return VISUAL_POSITION_BAD_PARAMETER;
-    if (!AwaitStandstill(&s, started, timeout)) return VISUAL_ODOM_LOST;
+    if (!AwaitStandstill(&s, started, timeout))
+        return HAL_GetTick()-started >= timeout ? VISUAL_POSITION_TIMEOUT : VISUAL_ODOM_LOST;
 
     /* 独立车型只做平移。指定角度时要求已处于该里程计航向附近，不主动转车。 */
     if (yaw_deg != VISUAL_HOLD_HEADING) s.yaw0 = DFCOM_DEG2RAD(yaw_deg);
@@ -374,13 +397,16 @@ static VisualPosition_Result_t AlignMaterial(uint16_t tx, uint16_t ty, float yaw
     Maixcam_GetFrame(&f);
     s.last_count = f.count;
     s.breaks = f.breaks;
-    last_tick = HAL_GetTick();
-    /* 开爪之前的帧不能触发移动。锁定后只跟踪同色物块，跳变或失联就停。 */
+    last_stream = last_tick = HAL_GetTick();
+    /* 进入物料区之前的帧不能触发移动。锁定后只跟踪同色物块，跳变或失联就停。 */
     for (;;) {
         uint32_t dt_ms, gap, age;
         float dt, travel, yaw;
         bool fresh, valid, in_window;
-        osDelay(ARM_CAMERA_CONTROL_MS);
+        now = HAL_GetTick();
+        if (now - started >= timeout) return VISUAL_POSITION_TIMEOUT;
+        gap = timeout - (now - started);
+        osDelay(gap < ARM_CAMERA_CONTROL_MS ? gap : ARM_CAMERA_CONTROL_MS);
         if (!Tune_Service()) return VISUAL_POSITION_NOT_READY;
         Maixcam_Service();
         DFCom_Poll();
@@ -390,7 +416,7 @@ static VisualPosition_Result_t AlignMaterial(uint16_t tx, uint16_t ty, float yaw
         last_tick = now;
         g_visual.elapsed_ms = now - started;
         if (now - started >= timeout) return VISUAL_POSITION_TIMEOUT;
-        if (dt_ms > ARM_CAMERA_ODOM_TIMEOUT_MS) return VISUAL_ODOM_LOST;
+        if (dt_ms > ARM_CAMERA_ODOM_TIMEOUT_MS || !OdomFinite()) return VISUAL_ODOM_LOST;
         dt = (float)dt_ms * 0.001f;
         s.commanded_m += hypotf(s.vx, s.vy) * dt;
         travel = hypotf(g_odom.n_pos_x_m - s.x0, g_odom.n_pos_y_m - s.y0);
@@ -416,8 +442,13 @@ static VisualPosition_Result_t AlignMaterial(uint16_t tx, uint16_t ty, float yaw
         fresh = f.count != s.last_count;
         age = now - f.received_ms;
         valid = UsableMaterial(&f, s.color) && age < ARM_CAMERA_FRAME_TIMEOUT_MS;
-        if (s.acquired && now - s.last_good >= ARM_CAMERA_FRAME_TIMEOUT_MS)
+        /* 有效空帧允许在物料区等目标。串口静默、旧协议或锁定后失联禁止继续。 */
+        if (now - last_stream >= ARM_CAMERA_FRAME_TIMEOUT_MS ||
+            (s.acquired && now - s.last_good >= ARM_CAMERA_FRAME_TIMEOUT_MS))
             return VISUAL_CAMERA_LOST;
+        if (fresh && f.checked && f.command == 0xC1U &&
+            f.width == VISION_MAT_W && f.height == VISION_MAT_H)
+            last_stream = f.received_ms;
         if (s.breaks != f.breaks || (fresh && f.count - s.last_count != 1U)) {
             s.consecutive = 0U;
             good = 0U;
@@ -443,6 +474,7 @@ static VisualPosition_Result_t AlignMaterial(uint16_t tx, uint16_t ty, float yaw
                 if (good < 255U) ++good;
             } else {
                 s.consecutive = 0U; /* 同一毫秒的批量数据不能累积到位帧 */
+                good = 0U;
                 fresh = false;
             }
             s.acquired = 1U;
@@ -462,7 +494,8 @@ static VisualPosition_Result_t AlignMaterial(uint16_t tx, uint16_t ty, float yaw
         in_window = valid && s.acquired && age <= ARM_CAMERA_MAX_GAP_MS &&
                     InWindow(&s, tx, ty, tol);
         if (!valid || good < 2U) {
-            s.vx = s.vy = 0.0f;
+            float brake = hypotf(s.vx, s.vy) - tune_v.accel * dt;
+            LimitVector(&s.vx, &s.vy, brake > 0.0f ? brake : 0.0f);
         } else {
             VisualPD(&s, tx, ty, tol, age, dt);
         }
@@ -474,8 +507,84 @@ static VisualPosition_Result_t AlignMaterial(uint16_t tx, uint16_t ty, float yaw
         if (!VisualVelocity(s.vx, s.vy)) return VISUAL_TX_FAILED;
         if (fresh && age < ARM_CAMERA_PREDICT_MS && in_window && s.consecutive >= tune_v.frames &&
             s.still >= 3U && g_visual.settled_ms >= ARM_CAMERA_SETTLE_MS &&
-            now - s.last_odom_ms < 60U) return VISUAL_POSITION_OK;
+            now - s.last_odom_ms < 60U) {
+            g_visual.confirmed_ms = now;
+            return VISUAL_POSITION_OK;
+        }
     }
+}
+
+/* 复核对准至 M2 发令之间的帧。空帧、错色、跳号、间隔过长均取消本次下降。
+ * 最多允许一张可逐一核验的新帧，避免读编码器期间漏掉中间的异常帧。 */
+static VisualPosition_Result_t CheckEvidence(uint16_t tx, uint16_t ty, uint8_t tol)
+{
+    MaixFrame f;
+    uint32_t now;
+    DFCom_Poll();
+    Maixcam_GetFrame(&f);
+    now = HAL_GetTick();
+    if (!Maixcam_Ready() || !UsableMaterial(&f, g_visual.color) ||
+        f.breaks != g_visual.breaks || f.count - g_visual.frame > 1U ||
+        now - g_visual.confirmed_ms >= ARM_CAMERA_MAX_GAP_MS ||
+        now - f.received_ms >= ARM_CAMERA_PREDICT_MS ||
+        !InCircle((float)f.x - tx, (float)f.y - ty, tol))
+        return VISUAL_CAMERA_LOST;
+    if (!ChassisStopped() || DCarTimer_NowMs() - g_odom.local_tick_ms >= 60U)
+        return VISUAL_MOVING;
+    ObserveFrame(&f, tx, ty);
+    return VISUAL_POSITION_OK;
+}
+
+/* 跳过抓放之前，丢弃减速期积压数据，必须看到零速之后的新里程帧连续静止。
+ * 最多再等 650 ms。里程不更新、停车失败、急停和通信中断均不得进入下一轮。 */
+bool VisualPosition_ConfirmStop(uint32_t *still_ms, uint32_t *samples)
+{
+    uint32_t begin, now, last, first, count;
+    *still_ms = *samples = 0U;
+    if (!VisualStop()) {
+        g_visual.result = VISUAL_TX_FAILED;
+        return false;
+    }
+    DFCom_Poll();
+    count = g_odom.frame_count;
+    first = last = begin = HAL_GetTick();
+    do {
+        if (!Tune_Service()) {
+            g_visual.result = VISUAL_POSITION_NOT_READY;
+            return false;
+        }
+        Maixcam_Service();
+        DFCom_Poll();
+        now = HAL_GetTick();
+        if (now - last > ARM_CAMERA_ODOM_TIMEOUT_MS || !OdomFinite() ||
+            DCarTimer_NowMs() - g_odom.local_tick_ms > ARM_CAMERA_ODOM_TIMEOUT_MS) {
+            g_visual.result = VISUAL_ODOM_LOST;
+            return false;
+        }
+        if (count != g_odom.frame_count) {
+            if (now - last >= 60U || !ChassisStopped()) *samples = 0U;
+            last = now;
+            count = g_odom.frame_count;
+            if (ChassisStopped() && DCarTimer_NowMs() - g_odom.local_tick_ms < 60U) {
+                if (!*samples) first = now;
+                ++*samples;
+                *still_ms = now - first;
+                if (*samples >= 3U && *still_ms >= ARM_CAMERA_SETTLE_MS) return true;
+            }
+        }
+        osDelay(5U);
+    } while (now - begin < 650U);
+    g_visual.result = VISUAL_MOVING;
+    return false;
+}
+
+/* 从 VJOG 路径调用，串口与急停已在 Tune_Wait 中复核。 */
+bool VisualPosition_Recheck(void)
+{
+    if (g_visual.result != VISUAL_POSITION_OK || g_visual.consecutive < tune_v.frames ||
+        g_visual.settled_ms < ARM_CAMERA_SETTLE_MS) return false;
+    g_visual.result = CheckEvidence(g_arm_vision.target_x, g_arm_vision.target_y, tune_v.tol);
+    return g_visual.result == VISUAL_POSITION_OK;
 }
 #endif
 
@@ -492,17 +601,8 @@ VisualPosition_Result_t VisualPosition_Run(uint16_t target_x,
     g_visual.result = VISUAL_ALIGNING;
     result = AlignMaterial(target_x, target_y, target_yaw_deg, tolerance, timeout_ms);
     if (!VisualStop()) result = VISUAL_TX_FAILED;
-    if (result == VISUAL_POSITION_OK) {
-        MaixFrame f;
-        DFCom_Poll();
-        Maixcam_GetFrame(&f);
-        if (!UsableMaterial(&f, g_visual.color) ||
-            HAL_GetTick() - f.received_ms >= ARM_CAMERA_PREDICT_MS ||
-            fabsf((float)f.x - target_x) > tolerance || fabsf((float)f.y - target_y) > tolerance)
-            result = VISUAL_CAMERA_LOST;
-        else if (!ChassisStopped() || DCarTimer_NowMs() - g_odom.local_tick_ms >= 60U)
-            result = VISUAL_MOVING;
-    }
+    if (result == VISUAL_POSITION_OK)
+        result = CheckEvidence(target_x, target_y, tolerance);
     g_visual.result = result;
     return result;
 #else

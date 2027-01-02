@@ -45,7 +45,7 @@ typedef enum {
 /* 独立抓放模式保持入场航向，只允许车体平移。 */
 #define VISUAL_HOLD_HEADING 360.0f
 typedef struct {
-    uint32_t frame, age_ms, elapsed_ms, settled_ms, missed;
+    uint32_t frame, age_ms, elapsed_ms, settled_ms, missed, breaks, confirmed_ms;
     int32_t error_x, error_y;
     float filtered_x, filtered_y, vx_mps, vy_mps, travel_m;
     uint16_t x, y;
@@ -56,6 +56,8 @@ typedef struct {
 extern volatile VisualDebug g_visual;
 uint8_t ColorToCameraMode(uint8_t color);
 void VisualPosition_BootTask(void);
+bool VisualPosition_Recheck(void);
+bool VisualPosition_ConfirmStop(uint32_t *still_ms, uint32_t *samples);
 
 VisualPosition_Result_t VisualPosition_Run(uint16_t target_x,
                                            uint16_t target_y,

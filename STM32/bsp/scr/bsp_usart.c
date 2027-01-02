@@ -84,16 +84,16 @@ int a=0,b=0,c=0,d=0,e=0;
 //接收中断
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-    if (huart == &huart2) DFCom_OnRxComplete();
+    if (huart == &huart6) DFCom_OnRxComplete();
 }
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
-    if (huart == &huart2) DFCom_OnUartError();
+    if (huart == &huart6) DFCom_OnUartError();
     if (huart == &huart1) Maixcam_OnError();
-    if (huart == &huart6) Tune_RadioError();
+    if (huart == &huart5) Tune_RadioError();
 }
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
 {
-    if (huart == &huart2) DFCom_OnTxComplete();
-    if (huart == &huart6) Tune_RadioSent();
+    if (huart == &huart6) DFCom_OnTxComplete();
+    if (huart == &huart5) Tune_RadioSent();
 }

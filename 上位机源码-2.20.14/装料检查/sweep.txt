@@ -1,0 +1,7 @@
+kp=1.30 kd=0.12 smooth=0.060 successes=153/180 mean=1962.34 30/23/20/15/12/10 fps 30 28 27 26 25 17 fault=0 outside=0 accel=0.180
+kp=1.75 kd=0.12 smooth=0.050 successes=173/180 mean=1839.74 30/23/20/15/12/10 fps 30 30 30 30 29 24 fault=0 outside=0 accel=0.180
+kp=2.00 kd=0.12 smooth=0.050 successes=177/180 mean=1783.49 30/23/20/15/12/10 fps 30 30 30 30 30 27 fault=0 outside=0 accel=0.180
+kp=2.30 kd=0.15 smooth=0.050 successes=177/180 mean=1733.41 30/23/20/15/12/10 fps 30 30 30 30 30 27 fault=0 outside=0 accel=0.180
+kp=2.50 kd=0.18 smooth=0.045 successes=178/180 mean=1728.08 30/23/20/15/12/10 fps 30 30 30 30 30 28 fault=0 outside=0 accel=0.180
+kp=2.70 kd=0.20 smooth=0.045 successes=178/180 mean=1699.90 30/23/20/15/12/10 fps 30 30 30 30 30 28 fault=0 outside=0 accel=0.180
+kp=3.00 kd=0.20 smooth=0.045 successes=179/180 mean=1680.55 30/23/20/15/12/10 fps 30 30 30 30 30 29 fault=0 outside=0 accel=0.180
